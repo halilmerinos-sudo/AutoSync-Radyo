@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoSync Radyo — iPhone & Tesla Ekran Senkronizasyon Prototipi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #0f172a, #020617);
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.8);
+        }
+
+        /* Ekolayzer Bar Animasyonu */
+        @keyframes eqBar1 {
+            0%, 100% { height: 25%; }
+            50% { height: 95%; }
+        }
+        @keyframes eqBar2 {
+            0%, 100% { height: 80%; }
+            50% { height: 30%; }
+        }
+        @keyframes eqBar3 {
+            0%, 100% { height: 40%; }
+            50% { height: 100%; }
+        }
+        @keyframes eqBar4 {
+            0%, 100% { height: 90%; }
+            50% { height: 20%; }
+        }
+
+        .eq-active .bar-1 { animation: eqBar1 0.65s ease-in-out infinite; }
+        .eq-active .bar-2 { animation: eqBar2 0.50s ease-in-out infinite; }
+        .eq-active .bar-3 { animation: eqBar3 0.75s ease-in-out infinite; }
+        .eq-active .bar-4 { animation: eqBar4 0.55s ease-in-out infinite; }
+
+        /* Veri Paketi Akış Animasyonu */
+        @keyframes packetRight {
+            0% { transform: translateX(-24px); opacity: 0; }
+            30% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { transform: translateX(24px); opacity: 0; }
+        }
+        @keyframes packetLeft {
+            0% { transform: translateX(24px); opacity: 0; }
+            30% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { transform: translateX(-24px); opacity: 0; }
+        }
+        .animate-packet-right {
+            animation: packetRight 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .animate-packet-left {
+            animation: packetLeft 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        /* Yeni eklenen kanal parlama efekti */
+        @keyframes highlightPulse {
+            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); border-color: #38bdf8; }
+            70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); border-color: #38bdf8; }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+        .sync-highlight {
+            animation: highlightPulse 1.4s ease-out;
+        }
+
+        /* iPhone Çerçeve Gölgeleri */
+        .iphone-bezel {
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), inset 0 0 0 2px #334155, 0 0 0 6px #1e293b;
+        }
+
+        /* Tesla Ekran Çerçeve Gölgeleri */
+        .tesla-bezel {
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #334155, 0 0 0 8px #0f172a;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- Üst Bilgi ve Durum Barı -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <i data-lucide="radio" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">AutoSync Radyo</h1>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">Canlı Prototip</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">iPhone & Android Tesla Multimedya Ekranı Çift Yönlü Bulut Senkronizasyonu</p>
+                </div>
+            </div>
+
+            <!-- Hızlı Kullanım İpucu & Kontroller -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="resetDemoData()" class="text-xs px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition flex items-center gap-1.5" title="Varsayılan listeye dön">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Listeyi Sıfırla</span>
+                </button>
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                    <span class="text-slate-400">Eşleştirme Kodu:</span>
+                    <span id="headerPairCode" class="font-mono font-bold text-emerald-400 tracking-wider">TR-4829</span>
+                    <button onclick="copyPairCode()" class="text-slate-400 hover:text-white ml-1" title="Kodu Kopyala">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Bildirim Toast Kutusu (alert() yerine) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Ana Çalışma Alanı: Sol (iPhone) — Orta (Bulut Köprüsü) — Sağ (Tesla Ekran) -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+        <!-- ========================================================= -->
+        <!-- 1. SOL TARAF: iPHONE UYGULAMASI GÖRÜNÜMÜ (4 Kolon)        -->
+        <!-- ========================================================= -->
+        <section class="xl:col-span-4 flex flex-col items-center">
+            <div class="w-full max-w-[390px] bg-slate-950 rounded-[44px] iphone-bezel overflow-hidden border border-slate-800 flex flex-col h-[780px] relative">
+                
+                <!-- iPhone Dynamic Island & Durum Çubuğu -->
+                <div class="pt-3 pb-2 px-6 flex items-center justify-between text-[11px] font-semibold text-slate-300 select-none bg-slate-950">
+                    <span id="iphoneClock">17:16</span>
+                    <!-- Dynamic Island -->
+                    <div class="w-28 h-6 bg-black rounded-full border border-slate-800/80 flex items-center justify-between px-2.5">
+                        <span id="iphoneIslandDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="iphoneIslandText" class="text-[10px] text-slate-300 font-medium truncate">Eşleşti</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                        <i data-lucide="battery-full" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                </div>
+
+                <!-- iPhone Uygulama Üst Başlığı -->
+                <div class="px-5 pt-2 pb-3 border-b border-slate-800/80 bg-slate-900/40">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">iOS Kontrol Uygulaması</span>
+                            <h2 class="text-lg font-bold text-white leading-tight">Radyolarım</h2>
+                        </div>
+                        <div id="iphoneSyncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-medium">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span>Kod: TR-4829</span>
+                        </div>
+                    </div>
+
+                    <!-- Sekme Geçişleri: Favorilerim / Kanal Ara / Manuel Ekle -->
+                    <div class="grid grid-cols-3 gap-1 p-1 bg-slate-900 rounded-xl mt-3 border border-slate-800">
+                        <button onclick="switchIphoneTab('favorites')" id="tabBtn-favorites" class="py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow transition">
+                            Listem (<span id="favCountBadge">0</span>)
+                        </button>
+                        <button onclick="switchIphoneTab('search')" id="tabBtn-search" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+                            Kanal Ara
+                        </button>
+                        <button onclick="switchIphoneTab('custom')" id="tabBtn-custom" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+                            + Özel URL
+                        </button>
+                    </div>
+                </div>
+
+                <!-- iPhone İçerik Alanı -->
+                <div class="flex-1 overflow-y-auto px-4 py-3 space-y-3" id="iphoneContentArea">
+                    
+                    <!-- SEKME 1: SENKRONİZE FAVORİ LİSTESİ -->
+                    <div id="iphoneView-favorites" class="space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                            <span>Araç ekranıyla anlık eşitlenir</span>
+                            <button onclick="switchIphoneTab('search')" class="text-sky-400 hover:underline font-medium">+ Yeni Kanal Ekle</button>
+                        </div>
+                        <div id="iphoneFavoritesList" class="space-y-2">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+
+                    <!-- SEKME 2: KANAL ARAMA & VERİTABANI -->
+                    <div id="iphoneView-search" class="hidden space-y-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="stationSearchInput" oninput="renderSearchDirectory()" placeholder="PowerTürk, Kral Pop, JoyTürk, Fenomen..." 
+                                class="w-full bg-slate-900 border border-slate-700/80 focus:border-sky-500 rounded-xl pl-10 pr-8 py-2.5 text-xs text-white placeholder-slate-500 outline-none transition">
+                            <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Kategori Filtreleri -->
+                        <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="categoryPills">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+
+                        <div id="searchDirectoryList" class="space-y-2">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+
+                    <!-- SEKME 3: MANUEL YAYIN (STREAM URL) EKLEME -->
+                    <div id="iphoneView-custom" class="hidden space-y-3">
+                        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+                            <div class="flex items-center gap-2 text-sky-400">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <h3 class="text-xs font-bold uppercase tracking-wide">Özel Radyo Akışı Ekle</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                Listede olmayan yerel bir radyonun adını ve HTTPS yayın (MP3/AAC) bağlantısını girerek aracınıza gönderebilirsiniz.
+                            </p>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-300 mb-1">Radyo Kanal Adı *</label>
+                                <input type="text" id="customNameInput" placeholder="Örn: Ankara FM veya Özel Akış" 
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-300 mb-1">Tür / Frekans Bilgisi</label>
+                                <input type="text" id="customGenreInput" placeholder="Örn: Türkçe Pop • 102.4" 
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-slate-300 mb-1">Yayın Akış URL'si (Stream Link)</label>
+                                <input type="url" id="customUrlInput" placeholder="https://yayin.ornekradyo.com/stream" 
+                                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-sky-500 font-mono">
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button onclick="fillSampleCustomStream()" type="button" class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition">
+                                    Örnek URL Doldur
+                                </button>
+                                <button onclick="addCustomStation()" type="button" class="flex-1 py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-600/20 transition">
+                                    Ekle & Eşitle
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- iPhone Alt Mini Oynatıcı -->
+                <div class="p-3 bg-slate-900/95 border-t border-slate-800 backdrop-blur-md">
+                    <div class="flex items-center justify-between gap-2.5 bg-slate-800/80 p-2.5 rounded-2xl border border-slate-700/60">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div id="iphoneMiniLogo" class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-xs text-white shrink-0">
+                                RD
+                            </div>
+                            <div class="min-w-0">
+                                <p id="iphoneMiniTitle" class="text-xs font-bold text-white truncate">Kanal Seçilmedi</p>
+                                <p id="iphoneMiniSub" class="text-[10px] text-slate-400 truncate">Oynatmak için bir kanala dokunun</p>
+                            </div>
+                        </div>
+                        <button onclick="togglePlay()" class="w-9 h-9 rounded-full bg-white text-slate-950 flex items-center justify-center hover:scale-105 active:scale-95 transition shrink-0 shadow">
+                            <i id="iphonePlayIcon" data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        </button>
+                    </div>
+                    <!-- iPhone Home Çubuğu -->
+                    <div class="w-28 h-1 bg-slate-600 rounded-full mx-auto mt-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. ORTA BÖLÜM: BULUT & EŞLEŞTİRME KÖPRÜSÜ (2 Kolon)        -->
+        <!-- ========================================================= -->
+        <section class="xl:col-span-2 flex flex-col items-center justify-center my-auto py-2">
+            <div class="w-full max-w-md xl:max-w-full bg-slate-900/80 border border-slate-800 rounded-3xl p-4 shadow-xl backdrop-blur-md flex flex-col items-center text-center gap-3">
+                
+                <!-- Bulut İkonu & Animasyon -->
+                <div class="relative">
+                    <div id="cloudPulseRing" class="w-14 h-14 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 transition-all duration-300">
+                        <i id="cloudStatusIcon" data-lucide="cloud" class="w-7 h-7"></i>
+                    </div>
+                    <span id="cloudOnlineDot" class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-900"></span>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Bulut Senkronizasyonu</h3>
+                    <p id="syncStatusText" class="text-[11px] text-emerald-400 font-medium mt-0.5">Gerçek Zamanlı Bağlı</p>
+                </div>
+
+                <!-- Veri Paketi Hareket Çizgisi -->
+                <div class="w-full py-2 px-3 bg-slate-950/90 rounded-2xl border border-slate-800/90 flex items-center justify-between relative overflow-hidden">
+                    <div class="flex flex-col items-center z-10">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-sky-400"></i>
+                        <span class="text-[9px] text-slate-500 mt-0.5">iPhone</span>
+                    </div>
+
+                    <div class="flex-1 mx-2 h-6 flex items-center justify-center relative">
+                        <div class="w-full border-t border-dashed border-slate-700"></div>
+                        <div id="packetIndicator" class="hidden absolute px-2 py-0.5 rounded-full bg-sky-500 text-white text-[9px] font-bold shadow-lg shadow-sky-500/40 flex items-center gap-1">
+                            <i data-lucide="zap" class="w-2.5 h-2.5"></i>
+                            <span>SYNC</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center z-10">
+                        <i data-lucide="car" class="w-4 h-4 text-indigo-400"></i>
+                        <span class="text-[9px] text-slate-500 mt-0.5">Araç</span>
+                    </div>
+                </div>
+
+                <!-- Çevrimdışı Mod Simülasyon Anahtarı -->
+                <div class="w-full pt-1 border-t border-slate-800/80 space-y-2">
+                    <button onclick="toggleOfflineMode()" id="offlineToggleBtn" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition flex items-center justify-center gap-2">
+                        <i data-lucide="wifi-off" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>Çevrimdışı Test Et</span>
+                    </button>
+                    
+                    <div id="pendingQueueBox" class="hidden p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+                        <span class="font-bold" id="pendingCountText">0</span> değişiklik kuyrukta bekliyor. Bağlantı açılınca eşitlenecek!
+                    </div>
+                </div>
+
+                <!-- Son Senkronizasyon Logu -->
+                <div class="w-full text-left bg-slate-950/60 rounded-xl p-2.5 border border-slate-800/60">
+                    <div class="text-[10px] font-semibold text-slate-500 uppercase mb-1">Son İşlem Kaydı</div>
+                    <p id="lastSyncLog" class="text-[11px] text-slate-300 leading-snug">Sistem hazır. Cihazlar TR-4829 koduyla eşleşti.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. SAĞ TARAF: ANDROID "TESLA EKRAN" MULTİMEDYA (6 Kolon)   -->
+        <!-- ========================================================= -->
+        <section class="xl:col-span-6 flex flex-col">
+            <div class="w-full bg-slate-950 rounded-[32px] tesla-bezel border border-slate-800 overflow-hidden flex flex-col h-[780px]">
+                
+                <!-- Tesla Araç Ekranı Üst Sistem Çubuğu -->
+                <div class="px-5 py-3 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 select-none">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                            <span>TESLA OS • MULTİMEDYA</span>
+                        </div>
+                        <span id="teslaClock" class="text-sm font-bold text-white font-mono">17:16</span>
+                        <span class="text-xs text-slate-400 hidden sm:inline">22°C • İstanbul</span>
+                    </div>
+
+                    <div class="flex items-center gap-2.5">
+                        <div id="teslaSyncPill" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold transition-all">
+                            <i data-lucide="smartphone-nfc" class="w-3.5 h-3.5"></i>
+                            <span id="teslaSyncLabel">iPhone ile Senkronize</span>
+                        </div>
+                        <span id="lastSyncTimeBadge" class="text-[11px] text-slate-400 hidden md:inline">Az önce</span>
+                    </div>
+                </div>
+
+                <!-- Tesla Ekranı Ana İçerik: Üstte Aktif Büyük Oynatıcı, Altta Sürüş Dostu Kanal Izgarası -->
+                <div class="flex-1 flex flex-col overflow-hidden">
+                    
+                    <!-- BÜYÜK ARAÇ RADYO OYNATICI PANELİ -->
+                    <div class="p-5 bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/50 border-b border-slate-800/90">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            
+                            <!-- Sol: Kanal Logosu, İsmi ve Ekolayzer -->
+                            <div class="flex items-center gap-4 w-full sm:w-auto">
+                                <div id="teslaActiveLogo" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex flex-col items-center justify-center text-white font-extrabold text-xl shadow-xl shadow-sky-500/20 shrink-0 border border-white/10">
+                                    <span>PT</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <span id="teslaLiveBadge" class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10px] font-bold uppercase tracking-wider">
+                                            HAZIR
+                                        </span>
+                                        <span id="audioSourceType" class="text-[11px] text-slate-400 truncate">Akış Bekleniyor</span>
+                                    </div>
+                                    <h2 id="teslaActiveTitle" class="text-xl sm:text-2xl font-extrabold text-white truncate mt-1">PowerTürk FM</h2>
+                                    <p id="teslaActiveGenre" class="text-xs sm:text-sm text-slate-400 truncate">Türkçe Pop • 99.8 MHz</p>
+                                    
+                                    <!-- Canlı Ekolayzer Çubukları -->
+                                    <div id="teslaEqualizer" class="flex items-end gap-1 h-4 mt-2">
+                                        <span class="w-1 bg-sky-400 rounded-full h-1.5 bar-1"></span>
+                                        <span class="w-1 bg-indigo-400 rounded-full h-2.5 bar-2"></span>
+                                        <span class="w-1 bg-sky-400 rounded-full h-1.5 bar-3"></span>
+                                        <span class="w-1 bg-emerald-400 rounded-full h-2 bar-4"></span>
+                                        <span class="w-1 bg-sky-400 rounded-full h-1.5 bar-1"></span>
+                                        <span class="w-1 bg-indigo-400 rounded-full h-3 bar-2"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sağ: Büyük Dokunmatik Sürüş Kontrolleri -->
+                            <div class="flex flex-col items-center sm:items-end gap-3 w-full sm:w-auto">
+                                <div class="flex items-center justify-center gap-3">
+                                    <button onclick="prevStation()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center border border-slate-700 transition" title="Önceki Kanal">
+                                        <i data-lucide="skip-back" class="w-5 h-5"></i>
+                                    </button>
+                                    <button onclick="togglePlay()" id="teslaMainPlayBtn" class="w-16 h-16 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 flex items-center justify-center shadow-lg shadow-sky-500/30 transition">
+                                        <i id="teslaPlayIcon" data-lucide="play" class="w-7 h-7 fill-current"></i>
+                                    </button>
+                                    <button onclick="nextStation()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-white flex items-center justify-center border border-slate-700 transition" title="Sonraki Kanal">
+                                        <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Ses Seviyesi Kaydırıcısı -->
+                                <div class="flex items-center gap-2.5 bg-slate-950/70 px-3 py-1.5 rounded-xl border border-slate-800 w-full sm:w-52">
+                                    <button onclick="toggleMute()" class="text-slate-400 hover:text-white">
+                                        <i id="volumeIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <input type="range" id="volumeSlider" min="0" max="100" value="75" oninput="setVolume(this.value)" 
+                                        class="w-full accent-sky-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                                    <span id="volumePercent" class="text-[11px] font-mono text-slate-300 w-8 text-right">75%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ARAÇ EKRANI FAVORİ KANALLAR IZGARASI -->
+                    <div class="flex-1 overflow-y-auto p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-sm font-bold text-white">Kayıtlı İstasyonlar</h3>
+                                <span id="teslaStationCount" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold">0 Kanal</span>
+                            </div>
+                            <span class="text-xs text-slate-400">Dokunarak çal • Sürüş modu büyük kartlar</span>
+                        </div>
+
+                        <div id="teslaStationsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tesla Ekran Alt Araç Kontrol Barı (Klima / Medya / Ses Dekoratif) -->
+                <div class="px-6 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-slate-400 text-xs select-none">
+                    <div class="flex items-center gap-4">
+                        <span class="flex items-center gap-1 text-slate-300 font-semibold"><i data-lucide="car-front" class="w-4 h-4 text-sky-400"></i> Araç Modu</span>
+                        <span class="hidden sm:inline text-slate-500">|</span>
+                        <span class="hidden sm:inline">Direksiyon Tuşları: Aktif</span>
+                    </div>
+                    <div class="flex items-center gap-4 font-semibold text-slate-300">
+                        <span>21.5°</span>
+                        <span class="text-sky-400 flex items-center gap-1"><i data-lucide="radio" class="w-3.5 h-3.5"></i> Radyo</span>
+                        <span>21.0°</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Gizli HTML5 Audio Oynatıcı -->
+    <audio id="radioAudioElement" crossorigin="anonymous" preload="none"></audio>
+
+    <script>
+        // =========================================================================
+        // 1. RADYO VERİTABANI (TÜRKİYE & ULUSLARARASI POPÜLER KANALLAR)
+        // =========================================================================
+        const RADIO_DIRECTORY = [
+            {
+                id: 'powerturk',
+                name: 'PowerTürk FM',
+                genre: 'Türkçe Pop • 99.8',
+                category: 'Pop',
+                short: 'PT',
+                color: 'from-rose-500 to-orange-500',
+                streamUrl: 'https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8',
+                fallbackFreq: 261.63 // C4
+            },
+            {
+                id: 'kralpop',
+                name: 'Kral Pop Radyo',
+                genre: 'Türkçe Pop • 94.7',
+                category: 'Pop',
+                short: 'KP',
+                color: 'from-sky-500 to-blue-600',
+                streamUrl: 'https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8',
+                fallbackFreq: 293.66 // D4
+            },
+            {
+                id: 'joyturk',
+                name: 'JoyTürk',
+                genre: 'Slow & Akustik • 89.0',
+                category: 'Slow',
+                short: 'JT',
+                color: 'from-purple-500 to-pink-600',
+                streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK_SC',
+                fallbackFreq: 329.63 // E4
+            },
+            {
+                id: 'fenomen',
+                name: 'Radyo Fenomen',
+                genre: 'Hit Müzik & Dance • 100.4',
+                category: 'Yabancı',
+                short: 'FN',
+                color: 'from-amber-500 to-red-600',
+                streamUrl: 'https://live.radyofenomen.com/fenomen/128/icecast.audio',
+                fallbackFreq: 349.23 // F4
+            },
+            {
+                id: 'slowturk',
+                name: 'Slow Türk',
+                genre: 'Aşk Şarkıları • 95.3',
+                category: 'Slow',
+                short: 'ST',
+                color: 'from-pink-500 to-rose-600',
+                streamUrl: 'https://radyo.duhnet.tv/slowturk',
+                fallbackFreq: 392.00 // G4
+            },
+            {
+                id: 'bestfm',
+                name: 'Best FM',
+                genre: 'Türkçe Pop & Talk • 98.4',
+                category: 'Pop',
+                short: 'BF',
+                color: 'from-emerald-500 to-teal-600',
+                streamUrl: 'https://bestfm.turkhosted.com/best/bestfm.stream/playlist.m3u8',
+                fallbackFreq: 440.00 // A4
+            },
+            {
+                id: 'trtfm',
+                name: 'TRT FM',
+                genre: 'Ulusal & Karma • 91.4',
+                category: 'Haber & Karma',
+                short: 'TRT',
+                color: 'from-red-600 to-rose-700',
+                streamUrl: 'https://trt.radyotvonline.net/trtfm',
+                fallbackFreq: 493.88 // B4
+            },
+            {
+                id: 'metrofm',
+                name: 'Metro FM',
+                genre: 'Yabancı Hit • 97.2',
+                category: 'Yabancı',
+                short: 'MT',
+                color: 'from-indigo-500 to-violet-600',
+                streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/METRO_FM_SC',
+                fallbackFreq: 523.25 // C5
+            },
+            {
+                id: 'virgin',
+                name: 'Virgin Radio Türkiye',
+                genre: 'Yabancı Pop & Rock • 106.2',
+                category: 'Yabancı',
+                short: 'VR',
+                color: 'from-red-500 to-pink-600',
+                streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO_SC',
+                fallbackFreq: 277.18
+            },
+            {
+                id: 'number1',
+                name: 'Number1 FM',
+                genre: 'Dance & Hit • 102.4',
+                category: 'Yabancı',
+                short: 'N1',
+                color: 'from-cyan-500 to-blue-600',
+                streamUrl: 'https://n10101m.mediatriple.net/numberone',
+                fallbackFreq: 311.13
+            },
+            {
+                id: 'alemfm',
+                name: 'Alem FM',
+                genre: 'Türkçe Müzik & Eğlence • 89.2',
+                category: 'Pop',
+                short: 'AF',
+                color: 'from-orange-500 to-amber-600',
+                streamUrl: 'https://turkmedya.radyotvonline.net/alemfm',
+                fallbackFreq: 369.99
+            },
+            {
+                id: 'kafaradyo',
+                name: 'Kafa Radyo',
+                genre: 'Sohbet & Kaliteli Müzik • 89.6',
+                category: 'Haber & Karma',
+                short: 'KF',
+                color: 'from-yellow-500 to-orange-600',
+                streamUrl: 'https://moondigitaledge.radyotvonline.net/kafaradyo/playlist.m3u8',
+                fallbackFreq: 415.30
+            },
+            {
+                id: 'somagroove',
+                name: 'SomaFM Groove Salad (Test)',
+                genre: 'Ambient & Chillout • HD',
+                category: 'Test Akışı',
+                short: 'GS',
+                color: 'from-teal-500 to-emerald-600',
+                streamUrl: 'https://ice1.somafm.com/groovesalad-128-mp3',
+                fallbackFreq: 329.63
+            },
+            {
+                id: 'somalush',
+                name: 'SomaFM Lush (Test)',
+                genre: 'Elektronik & Vokal • HD',
+                category: 'Test Akışı',
+                short: 'LS',
+                color: 'from-fuchsia-500 to-purple-600',
+                streamUrl: 'https://ice1.somafm.com/lush-128-mp3',
+                fallbackFreq: 392.00
+            }
+        ];
+
+        // =========================================================================
+        // 2. UYGULAMA DURUMU (STATE) & SENKRONİZASYON MODELİ
+        // =========================================================================
+        const DEFAULT_FAVORITE_IDS = ['powerturk', 'kralpop', 'joyturk', 'fenomen', 'somagroove'];
+
+        let state = {
+            // İki ayrı cihaz listesi tutuyoruz ki "Çevrimdışı Mod" açıldığında farkı görebilelim!
+            iphoneList: [],
+            teslaList: [],
+            customStations: [],
+            activeStationId: 'powerturk',
+            isPlaying: false,
+            volume: 0.75,
+            isMuted: false,
+            isOffline: false,
+            pendingSyncDirection: null, // 'toTesla' | 'toIphone' | null
+            pendingChangesCount: 0,
+            selectedCategory: 'Tümü',
+            lastHighlightedId: null
+        };
+
+        // Web Audio API (Gerçek stream CORS/ağ engeline takılırsa kesintisiz demo ses üretici)
+        let audioCtx = null;
+        let ambientInterval = null;
+        let masterGain = null;
+        let usingSynthFallback = false;
+
+        // =========================================================================
+        // 3. BAŞLATMA VE YEREL DEPOLAMA (LOCALSTORAGE)
+        // =========================================================================
+        function initApp() {
+            loadStateFromStorage();
+            updateClocks();
+            setInterval(updateClocks, 15000);
+
+            renderCategoryPills();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function getAllAvailableStations() {
+            return [...RADIO_DIRECTORY, ...state.customStations];
+        }
+
+        function findStationById(id) {
+            return getAllAvailableStations().find(s => s.id === id);
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const saved = localStorage.getItem('autosync_radio_proto_v1');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.customStations = parsed.customStations || [];
+                    const favs = parsed.favorites && parsed.favorites.length > 0 ? parsed.favorites : [...DEFAULT_FAVORITE_IDS];
+                    state.iphoneList = [...favs];
+                    state.teslaList = [...favs];
+                    state.activeStationId = favs[0] || 'powerturk';
+                } else {
+                    state.iphoneList = [...DEFAULT_FAVORITE_IDS];
+                    state.teslaList = [...DEFAULT_FAVORITE_IDS];
+                    state.activeStationId = DEFAULT_FAVORITE_IDS[0];
+                }
+            } catch (e) {
+                state.iphoneList = [...DEFAULT_FAVORITE_IDS];
+                state.teslaList = [...DEFAULT_FAVORITE_IDS];
+            }
+        }
+
+        function saveStateToStorage() {
+            try {
+                localStorage.setItem('autosync_radio_proto_v1', JSON.stringify({
+                    favorites: state.teslaList,
+                    customStations: state.customStations
+                }));
+            } catch (e) {
+                // Depolama hatası olursa sessizce geç
+            }
+        }
+
+        function resetDemoData() {
+            stopAllAudio();
+            state.isPlaying = false;
+            state.customStations = [];
+            state.iphoneList = [...DEFAULT_FAVORITE_IDS];
+            state.teslaList = [...DEFAULT_FAVORITE_IDS];
+            state.activeStationId = 'powerturk';
+            state.pendingChangesCount = 0;
+            state.isOffline = false;
+            saveStateToStorage();
+            updateOfflineUI();
+            triggerSyncAnimation('toTesla', 'Varsayılan liste her iki cihaza yüklendi.');
+            renderAll();
+            showToast('Varsayılan kanal listesi geri yüklendi.', 'info');
+        }
+
+        // =========================================================================
+        // 4. ÇİFT YÖNLÜ SENKRONİZASYON MOTORU (iPHONE <-> TESLA EKRAN)
+        // =========================================================================
+        function syncLists(sourceDevice, logMessage, highlightStationId = null) {
+            state.lastHighlightedId = highlightStationId;
+
+            if (state.isOffline) {
+                // Çevrimdışı modda değişiklik sadece kaynak cihazda kalır, kuyruğa alınır
+                state.pendingChangesCount++;
+                state.pendingSyncDirection = sourceDevice === 'iphone' ? 'toTesla' : 'toIphone';
+                updateOfflineUI();
+                document.getElementById('lastSyncLog').textContent = `[Çevrimdışı Kuyruk] ${logMessage}`;
+                renderAll();
+                showToast('Çevrimdışı mod: Değişiklik kuyruğa alındı.', 'warning');
+                return;
+            }
+
+            // Çevrimiçi modda anında diğer cihaza aktar
+            if (sourceDevice === 'iphone') {
+                state.teslaList = [...state.iphoneList];
+                triggerSyncAnimation('toTesla', logMessage);
+            } else {
+                state.iphoneList = [...state.teslaList];
+                triggerSyncAnimation('toIphone', logMessage);
+            }
+
+            saveStateToStorage();
+            renderAll();
+        }
+
+        function triggerSyncAnimation(direction, logMessage) {
+            const packet = document.getElementById('packetIndicator');
+            const cloudRing = document.getElementById('cloudPulseRing');
+            const lastSyncTimeBadge = document.getElementById('lastSyncTimeBadge');
+            const lastSyncLog = document.getElementById('lastSyncLog');
+
+            // Animasyonu sıfırla ve tetikle
+            packet.classList.remove('hidden', 'animate-packet-right', 'animate-packet-left');
+            void packet.offsetWidth; // Reflow
+            packet.classList.add(direction === 'toTesla' ? 'animate-packet-right' : 'animate-packet-left');
+
+            cloudRing.classList.add('scale-110', 'border-sky-400', 'bg-sky-500/20');
+            setTimeout(() => {
+                cloudRing.classList.remove('scale-110', 'border-sky-400', 'bg-sky-500/20');
+                packet.classList.add('hidden');
+            }, 950);
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            lastSyncTimeBadge.textContent = `Son eşitleme: ${timeStr}`;
+            lastSyncLog.textContent = `${timeStr} — ${logMessage}`;
+        }
+
+        function toggleOfflineMode() {
+            state.isOffline = !state.isOffline;
+            updateOfflineUI();
+
+            if (!state.isOffline && state.pendingChangesCount > 0) {
+                // Bağlantı geri geldi, bekleyen değişiklikleri eşitle!
+                const count = state.pendingChangesCount;
+                if (state.pendingSyncDirection === 'toIphone') {
+                    state.iphoneList = [...state.teslaList];
+                } else {
+                    state.teslaList = [...state.iphoneList];
+                }
+                state.pendingChangesCount = 0;
+                state.pendingSyncDirection = null;
+                saveStateToStorage();
+                updateOfflineUI();
+                triggerSyncAnimation('toTesla', `Bağlantı kuruldu! Kuyruktaki ${count} değişiklik eşitlendi.`);
+                renderAll();
+                showToast(`Bağlantı sağlandı! ${count} değişiklik senkronize edildi.`, 'success');
+            } else if (state.isOffline) {
+                showToast('Çevrimdışı mod aktif. Yapılan değişiklikler kuyrukta bekleyecek.', 'warning');
+            } else {
+                showToast('Çevrimiçi bulut bağlantısı aktif.', 'success');
+            }
+        }
+
+        function updateOfflineUI() {
+            const btn = document.getElementById('offlineToggleBtn');
+            const statusText = document.getElementById('syncStatusText');
+            const cloudDot = document.getElementById('cloudOnlineDot');
+            const teslaPill = document.getElementById('teslaSyncPill');
+            const teslaLabel = document.getElementById('teslaSyncLabel');
+            const iphoneIslandDot = document.getElementById('iphoneIslandDot');
+            const iphoneIslandText = document.getElementById('iphoneIslandText');
+            const queueBox = document.getElementById('pendingQueueBox');
+            const pendingCountText = document.getElementById('pendingCountText');
+
+            if (state.isOffline) {
+                btn.innerHTML = `<i data-lucide="wifi" class="w-3.5 h-3.5 text-emerald-400"></i><span>Bağlantıyı Yeniden Aç</span>`;
+                statusText.textContent = 'Bağlantı Kesik (Çevrimdışı)';
+                statusText.className = 'text-[11px] text-amber-400 font-medium mt-0.5';
+                cloudDot.className = 'absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-slate-900';
+
+                teslaPill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-semibold transition-all';
+                teslaLabel.textContent = 'Çevrimdışı (Yerel Liste)';
+
+                iphoneIslandDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                iphoneIslandText.textContent = 'Çevrimdışı';
+
+                if (state.pendingChangesCount > 0) {
+                    queueBox.classList.remove('hidden');
+                    pendingCountText.textContent = state.pendingChangesCount;
+                } else {
+                    queueBox.classList.add('hidden');
+                }
+            } else {
+                btn.innerHTML = `<i data-lucide="wifi-off" class="w-3.5 h-3.5 text-amber-400"></i><span>Çevrimdışı Test Et</span>`;
+                statusText.textContent = 'Gerçek Zamanlı Bağlı';
+                statusText.className = 'text-[11px] text-emerald-400 font-medium mt-0.5';
+                cloudDot.className = 'absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-slate-900';
+
+                teslaPill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold transition-all';
+                teslaLabel.textContent = 'iPhone ile Senkronize';
+
+                iphoneIslandDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                iphoneIslandText.textContent = 'Eşleşti';
+                queueBox.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 5. KANAL EKLEME, SİLME VE SIRALAMA İŞLEMLERİ
+        // =========================================================================
+        function addStationFromIphone(stationId) {
+            if (state.iphoneList.includes(stationId)) return;
+            const st = findStationById(stationId);
+            if (!st) return;
+
+            state.iphoneList.push(stationId);
+            syncLists('iphone', `iPhone'dan "${st.name}" eklendi → Araç ekranına gönderildi.`, stationId);
+            showToast(`"${st.name}" listeye eklendi ve aracınıza gönderildi.`, 'success');
+        }
+
+        function removeStation(stationId, sourceDevice) {
+            const st = findStationById(stationId);
+            const name = st ? st.name : 'Kanal';
+
+            if (sourceDevice === 'iphone') {
+                state.iphoneList = state.iphoneList.filter(id => id !== stationId);
+                syncLists('iphone', `iPhone'dan "${name}" silindi → Araçtan kaldırıldı.`);
+            } else {
+                state.teslaList = state.teslaList.filter(id => id !== stationId);
+                syncLists('tesla', `Araç ekranından "${name}" çıkarıldı → iPhone güncellendi.`);
+            }
+
+            if (state.activeStationId === stationId) {
+                const nextList = sourceDevice === 'iphone' ? state.iphoneList : state.teslaList;
+                if (nextList.length > 0) {
+                    selectAndPlayStation(nextList[0], state.isPlaying);
+                } else {
+                    stopAllAudio();
+                    state.isPlaying = false;
+                    state.activeStationId = null;
+                }
+            }
+            showToast(`"${name}" favorilerden kaldırıldı.`, 'info');
+        }
+
+        function moveStation(stationId, direction, sourceDevice) {
+            const list = sourceDevice === 'iphone' ? state.iphoneList : state.teslaList;
+            const idx = list.indexOf(stationId);
+            if (idx === -1) return;
+
+            const newIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (newIdx < 0 || newIdx >= list.length) return;
+
+            // Elemanların yerini değiştir
+            [list[idx], list[newIdx]] = [list[newIdx], list[idx]];
+            const st = findStationById(stationId);
+            const deviceLabel = sourceDevice === 'iphone' ? 'iPhone' : 'Araç ekranı';
+            syncLists(sourceDevice, `${deviceLabel} üzerinden "${st ? st.name : 'Kanal'}" sırası güncellendi.`, stationId);
+        }
+
+        function fillSampleCustomStream() {
+            document.getElementById('customNameInput').value = 'SomaFM Secret Agent (Özel)';
+            document.getElementById('customGenreInput').value = 'Lounge & Spy Jazz • İnternet';
+            document.getElementById('customUrlInput').value = 'https://ice1.somafm.com/secretagent-128-mp3';
+        }
+
+        function addCustomStation() {
+            const nameInput = document.getElementById('customNameInput');
+            const genreInput = document.getElementById('customGenreInput');
+            const urlInput = document.getElementById('customUrlInput');
+
+            const name = nameInput.value.trim();
+            const genre = genreInput.value.trim() || 'Özel Radyo Akışı';
+            const url = urlInput.value.trim() || 'https://ice1.somafm.com/groovesalad-128-mp3';
+
+            if (!name) {
+                showToast('Lütfen bir radyo kanal adı girin.', 'warning');
+                nameInput.focus();
+                return;
+            }
+
+            const newId = 'custom_' + Date.now();
+            const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase() || 'RD';
+            const colors = [
+                'from-emerald-500 to-cyan-600',
+                'from-violet-500 to-fuchsia-600',
+                'from-amber-500 to-orange-600',
+                'from-sky-500 to-indigo-600'
+            ];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+            const newStation = {
+                id: newId,
+                name: name,
+                genre: genre,
+                category: 'Özel',
+                short: initials,
+                color: randomColor,
+                streamUrl: url,
+                fallbackFreq: 330
+            };
+
+            state.customStations.push(newStation);
+            state.iphoneList.unshift(newId);
+
+            // Formu temizle ve Favoriler sekmesine geç
+            nameInput.value = '';
+            genreInput.value = '';
+            urlInput.value = '';
+            switchIphoneTab('favorites');
+
+            syncLists('iphone', `Özel kanal "${name}" eklendi ve araç ekranına senkronize edildi.`, newId);
+            showToast(`"${name}" oluşturuldu ve aracınıza aktarıldı!`, 'success');
+        }
+
+        // =========================================================================
+        // 6. SES MOTORU (GERÇEK STREAM + WEB AUDIO API FALLBACK)
+        // =========================================================================
+        const audioEl = document.getElementById('radioAudioElement');
+
+        function selectAndPlayStation(stationId, autoPlay = true) {
+            state.activeStationId = stationId;
+            if (autoPlay) {
+                playCurrentStation();
+            } else {
+                renderPlayerUI();
+                renderAll();
+            }
+        }
+
+        function togglePlay() {
+            if (!state.activeStationId && state.teslaList.length > 0) {
+                state.activeStationId = state.teslaList[0];
+            }
+            if (!state.activeStationId) {
+                showToast('Oynatmak için önce listeye bir kanal ekleyin.', 'warning');
+                return;
+            }
+
+            if (state.isPlaying) {
+                stopAllAudio();
+                state.isPlaying = false;
+                renderPlayerUI();
+                renderAll();
+            } else {
+                playCurrentStation();
+            }
+        }
+
+        function playCurrentStation() {
+            const station = findStationById(state.activeStationId);
+            if (!station) return;
+
+            stopAllAudio();
+            state.isPlaying = true;
+            usingSynthFallback = false;
+            renderPlayerUI();
+            renderAll();
+
+            const sourceLabel = document.getElementById('audioSourceType');
+            sourceLabel.textContent = 'Canlı yayına bağlanılıyor...';
+
+            // Önce gerçek HTTPS akışını dene (MP3/AAC destekli tarayıcı akışları)
+            try {
+                audioEl.src = station.streamUrl;
+                audioEl.volume = state.isMuted ? 0 : state.volume;
+
+                const playPromise = audioEl.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        if (!usingSynthFallback && state.isPlaying) {
+                            sourceLabel.textContent = 'Canlı İnternet Yayını (HD)';
+                        }
+                    }).catch(() => {
+                        // HLS (.m3u8) veya CORS kısıtlaması durumunda kesintisiz Web Audio radyo simülasyonuna geç
+                        if (state.isPlaying) {
+                            startSynthRadioFallback(station);
+                        }
+                    });
+                }
+
+                // Eğer 3.5 saniye içinde gerçek yayın başlamazsa otomatik demo ses üreticisine geç
+                setTimeout(() => {
+                    if (state.isPlaying && audioEl.readyState < 2 && !usingSynthFallback) {
+                        startSynthRadioFallback(station);
+                    }
+                }, 3500);
+            } catch (err) {
+                startSynthRadioFallback(station);
+            }
+        }
+
+        function startSynthRadioFallback(station) {
+            if (usingSynthFallback || !state.isPlaying) return;
+            usingSynthFallback = true;
+            try { audioEl.pause(); } catch (e) {}
+
+            document.getElementById('audioSourceType').textContent = 'Simüle Edilmiş Stüdyo Yayını';
+
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = (state.isMuted ? 0 : state.volume) * 0.14;
+                masterGain.connect(audioCtx.destination);
+
+                // Yumuşak melodik radyo jingle / ambient akor döngüsü
+                const baseFreq = station.fallbackFreq || 261.63;
+                const ratios = [1, 1.25, 1.5, 1.875];
+                let step = 0;
+
+                const playNote = () => {
+                    if (!state.isPlaying || !usingSynthFallback) return;
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const noteGain = audioCtx.createGain();
+
+                    osc.type = step % 2 === 0 ? 'sine' : 'triangle';
+                    const freq = baseFreq * ratios[step % ratios.length];
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    noteGain.gain.setValueAtTime(0.001, now);
+                    noteGain.gain.exponentialRampToValueAtTime(0.4, now + 0.15);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+
+                    osc.connect(noteGain);
+                    noteGain.connect(masterGain);
+
+                    osc.start(now);
+                    osc.stop(now + 1.15);
+                    step++;
+                };
+
+                playNote();
+                ambientInterval = setInterval(playNote, 900);
+            } catch (e) {
+                // Tarayıcı ses izni kısıtı
+            }
+        }
+
+        function stopAllAudio() {
+            usingSynthFallback = false;
+            try {
+                audioEl.pause();
+                audioEl.removeAttribute('src');
+            } catch (e) {}
+
+            if (ambientInterval) {
+                clearInterval(ambientInterval);
+                ambientInterval = null;
+            }
+        }
+
+        function nextStation() {
+            if (state.teslaList.length === 0) return;
+            const currentIdx = state.teslaList.indexOf(state.activeStationId);
+            const nextIdx = (currentIdx + 1) % state.teslaList.length;
+            selectAndPlayStation(state.teslaList[nextIdx], true);
+        }
+
+        function prevStation() {
+            if (state.teslaList.length === 0) return;
+            const currentIdx = state.teslaList.indexOf(state.activeStationId);
+            const prevIdx = (currentIdx - 1 + state.teslaList.length) % state.teslaList.length;
+            selectAndPlayStation(state.teslaList[prevIdx], true);
+        }
+
+        function setVolume(val) {
+            state.volume = val / 100;
+            state.isMuted = state.volume === 0;
+            document.getElementById('volumePercent').textContent = `${val}%`;
+            audioEl.volume = state.volume;
+            if (masterGain && audioCtx) {
+                masterGain.gain.setValueAtTime(state.volume * 0.14, audioCtx.currentTime);
+            }
+            updateVolumeIcon();
+        }
+
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            const effectiveVol = state.isMuted ? 0 : state.volume;
+            audioEl.volume = effectiveVol;
+            if (masterGain && audioCtx) {
+                masterGain.gain.setValueAtTime(effectiveVol * 0.14, audioCtx.currentTime);
+            }
+            document.getElementById('volumeSlider').value = state.isMuted ? 0 : Math.round(state.volume * 100);
+            document.getElementById('volumePercent').textContent = `${state.isMuted ? 0 : Math.round(state.volume * 100)}%`;
+            updateVolumeIcon();
+        }
+
+        function updateVolumeIcon() {
+            const icon = document.getElementById('volumeIcon');
+            if (state.isMuted || state.volume === 0) {
+                icon.setAttribute('data-lucide', 'volume-x');
+            } else if (state.volume < 0.5) {
+                icon.setAttribute('data-lucide', 'volume-1');
+            } else {
+                icon.setAttribute('data-lucide', 'volume-2');
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 7. ARAYÜZ RENDER FONKSİYONLARI (iPHONE & TESLA EKRAN)
+        // =========================================================================
+        function renderAll() {
+            renderIphoneFavorites();
+            renderSearchDirectory();
+            renderTeslaGrid();
+            renderPlayerUI();
+            lucide.createIcons();
+        }
+
+        function switchIphoneTab(tabName) {
+            ['favorites', 'search', 'custom'].forEach(t => {
+                const view = document.getElementById(`iphoneView-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-sky-600 text-white shadow transition';
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+                }
+            });
+            if (tabName === 'search') {
+                document.getElementById('stationSearchInput').focus();
+            }
+        }
+
+        function renderIphoneFavorites() {
+            const container = document.getElementById('iphoneFavoritesList');
+            document.getElementById('favCountBadge').textContent = state.iphoneList.length;
+
+            if (state.iphoneList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 px-4 rounded-2xl bg-slate-900/60 border border-dashed border-slate-800">
+                        <p class="text-xs text-slate-400">Listenizde henüz radyo kanalı yok.</p>
+                        <button onclick="switchIphoneTab('search')" class="mt-3 px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold">
+                            Kanal Ara & Ekle
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.iphoneList.map((id, index) => {
+                const st = findStationById(id);
+                if (!st) return '';
+                const isActive = state.activeStationId === id;
+                const isHighlighted = state.lastHighlightedId === id;
+
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-900/90 border ${isActive ? 'border-sky-500/70 bg-sky-950/20' : 'border-slate-800/90'} ${isHighlighted ? 'sync-highlight' : ''} transition">
+                        <button onclick="selectAndPlayStation('${st.id}', true)" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${st.color} flex items-center justify-center font-bold text-xs text-white shrink-0 shadow">
+                                ${st.short}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-xs font-bold text-white truncate">${st.name}</p>
+                                    ${isActive && state.isPlaying ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>' : ''}
+                                </div>
+                                <p class="text-[10px] text-slate-400 truncate">${st.genre}</p>
+                            </div>
+                        </button>
+
+                        <!-- Sıralama & Silme Butonları -->
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="moveStation('${st.id}', 'up', 'iphone')" ${index === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-25 transition" title="Yukarı Taşı">
+                                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="moveStation('${st.id}', 'down', 'iphone')" ${index === state.iphoneList.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-25 transition" title="Aşağı Taşı">
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="removeStation('${st.id}', 'iphone')" class="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 transition" title="Listeden Sil">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCategoryPills() {
+            const categories = ['Tümü', 'Pop', 'Slow', 'Yabancı', 'Haber & Karma', 'Test Akışı'];
+            const container = document.getElementById('categoryPills');
+            container.innerHTML = categories.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `
+                    <button onclick="selectCategory('${cat}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${active ? 'bg-sky-500 text-slate-950' : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'}">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderCategoryPills();
+            renderSearchDirectory();
+        }
+
+        function clearSearch() {
+            document.getElementById('stationSearchInput').value = '';
+            renderSearchDirectory();
+        }
+
+        function renderSearchDirectory() {
+            const query = document.getElementById('stationSearchInput').value.toLowerCase().trim();
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (query.length > 0) clearBtn.classList.remove('hidden');
+            else clearBtn.classList.add('hidden');
+
+            const filtered = getAllAvailableStations().filter(st => {
+                const matchesQuery = st.name.toLowerCase().includes(query) || st.genre.toLowerCase().includes(query);
+                const matchesCat = state.selectedCategory === 'Tümü' || st.category === state.selectedCategory;
+                return matchesQuery && matchesCat;
+            });
+
+            const container = document.getElementById('searchDirectoryList');
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs text-slate-500 py-6">Aramanıza uygun kanal bulunamadı.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(st => {
+                const inList = state.iphoneList.includes(st.id);
+                return `
+                    <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800/80">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${st.color} flex items-center justify-center font-bold text-xs text-white shrink-0">
+                                ${st.short}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${st.name}</p>
+                                <p class="text-[10px] text-slate-400 truncate">${st.genre}</p>
+                            </div>
+                        </div>
+                        ${inList ? `
+                            <span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold shrink-0 flex items-center gap-1">
+                                <i data-lucide="check" class="w-3 h-3"></i> Listede Var
+                            </span>
+                        ` : `
+                            <button onclick="addStationFromIphone('${st.id}')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-[11px] font-semibold shrink-0 transition shadow">
+                                + Ekle
+                            </button>
+                        `}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderTeslaGrid() {
+            const container = document.getElementById('teslaStationsGrid');
+            document.getElementById('teslaStationCount').textContent = `${state.teslaList.length} Kanal`;
+
+            if (state.teslaList.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-16 text-center rounded-3xl bg-slate-900/50 border border-dashed border-slate-800 px-6">
+                        <i data-lucide="radio" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
+                        <h4 class="text-base font-bold text-slate-300">Araç Radyo Listesi Boş</h4>
+                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Sol taraftaki iPhone uygulamasından kanal arayıp eklediğinizde burada anında görünecektir.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.teslaList.map((id, index) => {
+                const st = findStationById(id);
+                if (!st) return '';
+                const isActive = state.activeStationId === id;
+                const isHighlighted = state.lastHighlightedId === id;
+
+                return `
+                    <div class="group relative rounded-2xl p-4 border transition-all cursor-pointer select-none flex flex-col justify-between min-h-[124px]
+                        ${isActive 
+                            ? 'bg-gradient-to-br from-sky-950/90 to-indigo-950/90 border-sky-500 shadow-lg shadow-sky-500/15' 
+                            : 'bg-slate-900/90 hover:bg-slate-800/90 border-slate-800 hover:border-slate-700'}
+                        ${isHighlighted ? 'sync-highlight' : ''}"
+                        onclick="selectAndPlayStation('${st.id}', true)">
+                        
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${st.color} flex items-center justify-center font-extrabold text-sm text-white shrink-0 shadow-md">
+                                    ${st.short}
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-mono font-bold text-slate-400">CH 0${index + 1}</span>
+                                    <h4 class="text-sm sm:text-base font-bold text-white truncate">${st.name}</h4>
+                                </div>
+                            </div>
+
+                            <!-- Araç Ekranından Hızlı Çıkarma Butonu (Çift Yönlü Test İçin) -->
+                            <button onclick="event.stopPropagation(); removeStation('${st.id}', 'tesla')" 
+                                class="p-2 rounded-xl bg-slate-950/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 transition" 
+                                title="Araçtan Kaldır (iPhone'dan da silinir)">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800/80">
+                            <span class="text-xs text-slate-400 truncate">${st.genre}</span>
+                            ${isActive && state.isPlaying ? `
+                                <span class="flex items-center gap-1 text-[11px] font-bold text-sky-400">
+                                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span> ÇALIYOR
+                                </span>
+                            ` : `
+                                <span class="text-[11px] font-semibold text-slate-500 group-hover:text-slate-300">Dinle →</span>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Vurgulanan öğe animasyonunu bir sonraki render için temizle
+            state.lastHighlightedId = null;
+        }
+
+        function renderPlayerUI() {
+            const st = findStationById(state.activeStationId);
+            const teslaTitle = document.getElementById('teslaActiveTitle');
+            const teslaGenre = document.getElementById('teslaActiveGenre');
+            const teslaLogo = document.getElementById('teslaActiveLogo');
+            const teslaLiveBadge = document.getElementById('teslaLiveBadge');
+            const teslaPlayIcon = document.getElementById('teslaPlayIcon');
+            const teslaEq = document.getElementById('teslaEqualizer');
+
+            const iphoneTitle = document.getElementById('iphoneMiniTitle');
+            const iphoneSub = document.getElementById('iphoneMiniSub');
+            const iphoneLogo = document.getElementById('iphoneMiniLogo');
+            const iphonePlayIcon = document.getElementById('iphonePlayIcon');
+
+            if (!st) {
+                teslaTitle.textContent = 'Kanal Seçilmedi';
+                teslaGenre.textContent = 'Listeden bir radyo istasyonu seçin';
+                iphoneTitle.textContent = 'Kanal Seçilmedi';
+                iphoneSub.textContent = 'Oynatmak için bir kanala dokunun';
+                teslaEq.classList.remove('eq-active');
+                return;
+            }
+
+            teslaTitle.textContent = st.name;
+            teslaGenre.textContent = st.genre;
+            teslaLogo.className = `w-20 h-20 rounded-2xl bg-gradient-to-br ${st.color} flex flex-col items-center justify-center text-white font-extrabold text-xl shadow-xl shrink-0 border border-white/10`;
+            teslaLogo.innerHTML = `<span>${st.short}</span>`;
+
+            iphoneTitle.textContent = st.name;
+            iphoneSub.textContent = state.isPlaying ? 'Araçta & Telefonda Aktif' : st.genre;
+            iphoneLogo.className = `w-9 h-9 rounded-xl bg-gradient-to-br ${st.color} flex items-center justify-center font-bold text-xs text-white shrink-0`;
+            iphoneLogo.textContent = st.short;
+
+            if (state.isPlaying) {
+                teslaLiveBadge.textContent = 'CANLI YAYIN';
+                teslaLiveBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider';
+                teslaPlayIcon.setAttribute('data-lucide', 'pause');
+                iphonePlayIcon.setAttribute('data-lucide', 'pause');
+                teslaEq.classList.add('eq-active');
+            } else {
+                teslaLiveBadge.textContent = 'DURAKLATILDI';
+                teslaLiveBadge.className = 'px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-bold uppercase tracking-wider';
+                teslaPlayIcon.setAttribute('data-lucide', 'play');
+                iphonePlayIcon.setAttribute('data-lucide', 'play');
+                teslaEq.classList.remove('eq-active');
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 8. YARDIMCI ARAÇLAR (SAAT, KOPYALAMA, BİLDİRİM TOAST)
+        // =========================================================================
+        function updateClocks() {
+            const now = new Date();
+            const hm = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('iphoneClock').textContent = hm;
+            document.getElementById('teslaClock').textContent = hm;
+        }
+
+        function copyPairCode() {
+            const tempInput = document.createElement('input');
+            tempInput.value = 'TR-4829';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('Eşleştirme kodu (TR-4829) panoya kopyalandı.', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-slate-900 border-emerald-500/50 text-emerald-300',
+                warning: 'bg-slate-900 border-amber-500/50 text-amber-300',
+                info: 'bg-slate-900 border-sky-500/50 text-sky-300'
+            };
+
+            toast.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Sayfa yüklendiğinde başlat
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
