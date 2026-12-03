@@ -14,7 +14,7 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Garantili QR Kod Üretici (QRious - Saf Canvas/DataURL) -->
+  <!-- Garantili QR Kod Üretici (QRious) -->
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <!-- Firebase SDK (Gerçek Cihazlar Arası Bulut Senkronizasyonu ve Bağlantı İsteği İçin) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -67,6 +67,7 @@
           <div class="flex items-center gap-2">
             <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">AutoRadio Sync</h1>
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">🇹🇷 TR</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Wi-Fi Paylaşım</span>
           </div>
           <p id="syncStatusText" class="text-xs text-slate-400 flex items-center gap-1.5">
             <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -82,7 +83,7 @@
         <button onclick="setViewMode('tesla')" id="btnModeTesla" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Sadece Tesla Ekran</button>
       </div>
 
-      <!-- Sağ İşlem Butonları: Programı Güncelle + QR Okut & Telefona Yükle -->
+      <!-- Sağ İşlem Butonları: Programı Güncelle + QR Okut & Ayarlar -->
       <div class="flex items-center gap-2">
         <button onclick="forceAppUpdate()" id="btnAppUpdate" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition cursor-pointer" title="GitHub'daki yeni sürümü önbelleği temizleyerek yükle">
           <svg id="updateSpinIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -105,87 +106,154 @@
   <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
     <!-- ==================== SOL PANEL: iPHONE UYGULAMASI ==================== -->
-    <section id="iphonePanel" class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-[2rem] p-4 shadow-2xl relative overflow-hidden">
+    <section id="iphonePanel" class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-[2rem] p-4 shadow-2xl relative overflow-hidden min-h-[580px]">
       <!-- iPhone Üst Çubuk -->
       <div class="flex items-center justify-between text-[11px] text-slate-400 px-2 pb-3 border-b border-slate-800/80">
         <span class="font-semibold text-slate-200">iPhone • Kumanda</span>
         <span class="px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 text-[10px] font-mono text-sky-400" id="iphonePairBadge">KOD: TR-8429</span>
-        <span>5G • 100%</span>
+        <span>Hotspot • 5G</span>
       </div>
 
-      <!-- TELEFONDAN ARACA BAĞLANTI İSTEĞİ ÇUBUĞU -->
-      <div id="iphoneConnectBanner" class="mt-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <p id="iphoneConnTitle" class="text-xs font-bold text-white truncate">Araç Bağlantısı Hazır</p>
-          <p id="iphoneConnSub" class="text-[11px] text-slate-400 truncate">Tesla ekrana eşleşme isteği gönderin</p>
-        </div>
-        <button id="btnSendConnectReq" onclick="sendConnectionRequest()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 transition cursor-pointer shadow-md shadow-sky-500/20">
-          Araca Bağlan
-        </button>
-      </div>
-
-      <!-- iPhone Sekmeler -->
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl mt-3 border border-slate-800/80 text-xs font-semibold">
-        <button onclick="switchIphoneTab('search')" id="tabSearch" class="py-2 rounded-lg bg-sky-500 text-white transition cursor-pointer">Kanal Ara (TR)</button>
-        <button onclick="switchIphoneTab('favorites')" id="tabFavorites" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">
-          Listem (<span id="favCountBadge">0</span>)
-        </button>
-        <button onclick="switchIphoneTab('custom')" id="tabCustom" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">+ Özel URL</button>
-      </div>
-
-      <!-- SEKME 1: KANAL ARAMA (SADECE TÜRKİYE) -->
-      <div id="viewSearch" class="mt-3 space-y-3">
-        <div class="relative">
-          <input
-            type="text"
-            id="searchInput"
-            oninput="handleLiveSearch(this.value)"
-            placeholder="Türkiye radyosu ara... (örn: baba, kral, power)"
-            autocomplete="off"
-            class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-10 pr-16 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
-          />
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-          </svg>
-          <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-lg cursor-pointer">Temizle</button>
+      <!-- KARE BARKOD OKUTULDUĞUNDA ÖNCE ÇIKAN BAĞLAMA KODU & Wİ-Fİ PAYLAŞIM EKRANI -->
+      <div id="phonePairGateScreen" class="mt-4 bg-slate-950/95 border border-sky-500/40 rounded-3xl p-5 space-y-4">
+        <div class="text-center">
+          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
+          <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Önce Bağlama Kodu
+          </span>
+          <h2 class="text-lg font-bold text-white mt-2">Araç Ekranı ile Eşleştir</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            iPhone'da <strong>Kişisel Erişim Noktası (Wi-Fi Paylaşımı)</strong> açık olsun; araç ekranı bu Wi-Fi ağına bağlansın ve bağlama kodunu girin.
+          </p>
         </div>
 
-        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
-          <span id="searchInfoLabel">🇹🇷 Sadece Türkiye (TR) kanalları listeleniyor</span>
-          <span id="apiLoadingSpinner" class="hidden text-sky-400 animate-pulse">Canlı TR aranıyor...</span>
+        <!-- Wi-Fi Paylaşım (Kişisel Erişim Noktası) Durum Kartı -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-sky-300 flex items-center gap-1.5">
+              <span>📶</span> Wi-Fi Paylaşımı (Kişisel Erişim Noktası)
+            </span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="hotspotConfirmedCheck" checked onchange="updateHotspotStatus()" class="accent-sky-500 w-4 h-4 rounded cursor-pointer" />
+              <span class="text-[11px] text-emerald-400 font-semibold" id="hotspotStatusLabel">Aktif</span>
+            </label>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            iPhone: <strong>Ayarlar → Kişisel Erişim Noktası → Başkalarının Bağlanmasına İzin Ver</strong> açık olmalıdır. Araçtaki Tesla ekran bu ağa bağlandığında bağlantı isteği iletilir.
+          </p>
         </div>
 
-        <!-- Arama Sonuç Listesi -->
-        <div id="searchResultsList" class="space-y-2 max-h-[390px] overflow-y-auto pr-1"></div>
-      </div>
-
-      <!-- SEKME 2: EŞLEŞMİŞ FAVORİ LİSTESİ -->
-      <div id="viewFavorites" class="hidden mt-3 space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-          <span>Araç ekranıyla senkronize liste</span>
-          <button onclick="resetDefaultChannels()" class="text-sky-400 hover:underline cursor-pointer">Varsayılanları Yükle</button>
-        </div>
-        <div id="iphoneFavoritesList" class="space-y-2 max-h-[410px] overflow-y-auto pr-1"></div>
-      </div>
-
-      <!-- SEKME 3: MANUEL ÖZEL STREAM URL EKLEME -->
-      <div id="viewCustom" class="hidden mt-3 space-y-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
-        <h3 class="text-sm font-semibold text-white">Özel Radyo Yayını (Stream URL) Ekle</h3>
+        <!-- Bağlama Kodu Giriş Alanı -->
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Kanal Adı</label>
-          <input type="text" id="customName" placeholder="Örn: Baba Radyo Özel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bağlama Kodu</label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="gatePairCodeInput"
+              value="TR-8429"
+              maxlength="10"
+              placeholder="Örn: TR-8429"
+              class="flex-1 bg-slate-900 border-2 border-slate-700 focus:border-sky-500 rounded-2xl px-4 py-3 text-base font-mono font-bold text-center text-sky-400 uppercase tracking-widest outline-none transition"
+            />
+          </div>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Kategori / Tür</label>
-          <input type="text" id="customGenre" placeholder="Örn: Arabesk / Pop / Haber" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Yayın Akış Linki (MP3 / AAC / M3U8)</label>
-          <input type="url" id="customUrl" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-        </div>
-        <button onclick="addCustomChannel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
-          + Listeye Ekle ve Araç Ekranına Gönder
+
+        <button onclick="submitPairCodeAndConnect()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-500/25 transition cursor-pointer">
+          Bağlama Kodunu Onayla ve Wi-Fi Paylaşımla Bağlan
         </button>
+
+        <div class="text-center">
+          <button onclick="skipGateToRemote()" class="text-[11px] text-slate-400 hover:text-sky-400 underline cursor-pointer">
+            Kodu zaten girdim, doğrudan Kumanda ekranına geç
+          </button>
+        </div>
+      </div>
+
+      <!-- KUMANDA ANA EKRANI (BAĞLAMA KODU SONRASI AÇILIR) -->
+      <div id="phoneRemoteMainScreen" class="hidden">
+        <!-- TELEFONDAN ARACA BAĞLANTI İSTEĞİ ÇUBUĞU -->
+        <div id="iphoneConnectBanner" class="mt-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p id="iphoneConnTitle" class="text-xs font-bold text-white truncate">Wi-Fi Paylaşım Bağlantısı Hazır</p>
+            <p id="iphoneConnSub" class="text-[11px] text-slate-400 truncate">Tesla ekrana eşleşme isteği gönderin</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="reopenPairGate()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer" title="Bağlama Kodunu Değiştir">
+              Kod
+            </button>
+            <button id="btnSendConnectReq" onclick="sendConnectionRequest()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition cursor-pointer shadow-md shadow-sky-500/20">
+              Araca Bağlan
+            </button>
+          </div>
+        </div>
+
+        <!-- iPhone Sekmeler -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl mt-3 border border-slate-800/80 text-xs font-semibold">
+          <button onclick="switchIphoneTab('search')" id="tabSearch" class="py-2 rounded-lg bg-sky-500 text-white transition cursor-pointer">Kanal Ara (TR)</button>
+          <button onclick="switchIphoneTab('favorites')" id="tabFavorites" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">
+            Listem (<span id="favCountBadge">0</span>)
+          </button>
+          <button onclick="switchIphoneTab('custom')" id="tabCustom" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">+ Özel URL</button>
+        </div>
+
+        <!-- SEKME 1: KANAL ARAMA (SADECE TÜRKİYE) -->
+        <div id="viewSearch" class="mt-3 space-y-3">
+          <div class="relative">
+            <input
+              type="text"
+              id="searchInput"
+              oninput="handleLiveSearch(this.value)"
+              placeholder="Türkiye radyosu ara... (örn: baba, kral, power)"
+              autocomplete="off"
+              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-10 pr-16 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-lg cursor-pointer">Temizle</button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+            <span id="searchInfoLabel">🇹🇷 Sadece Türkiye (TR) kanalları listeleniyor</span>
+            <span id="apiLoadingSpinner" class="hidden text-sky-400 animate-pulse">Canlı TR aranıyor...</span>
+          </div>
+
+          <!-- Arama Sonuç Listesi -->
+          <div id="searchResultsList" class="space-y-2 max-h-[390px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- SEKME 2: EŞLEŞMİŞ FAVORİ LİSTESİ -->
+        <div id="viewFavorites" class="hidden mt-3 space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+            <span>Araç ekranıyla senkronize liste</span>
+            <button onclick="resetDefaultChannels()" class="text-sky-400 hover:underline cursor-pointer">Varsayılanları Yükle</button>
+          </div>
+          <div id="iphoneFavoritesList" class="space-y-2 max-h-[410px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- SEKME 3: MANUEL ÖZEL STREAM URL EKLEME -->
+        <div id="viewCustom" class="hidden mt-3 space-y-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-semibold text-white">Özel Radyo Yayını (Stream URL) Ekle</h3>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kanal Adı</label>
+            <input type="text" id="customName" placeholder="Örn: Baba Radyo Özel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kategori / Tür</label>
+            <input type="text" id="customGenre" placeholder="Örn: Arabesk / Pop / Haber" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Yayın Akış Linki (MP3 / AAC / M3U8)</label>
+            <input type="url" id="customUrl" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
+          </div>
+          <button onclick="addCustomChannel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
+            + Listeye Ekle ve Araç Ekranına Gönder
+          </button>
+        </div>
       </div>
     </section>
 
@@ -197,14 +265,14 @@
         <div class="bg-slate-900 border-2 border-sky-500 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl pulse-ring">
           <div class="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-400 flex items-center justify-center mx-auto mb-4">
             <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
             </svg>
           </div>
-          <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-sky-500/20 text-sky-300">Yeni Bağlantı İsteği</span>
+          <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-sky-500/20 text-sky-300">Wi-Fi Paylaşım Bağlantı İsteği</span>
           <h3 class="text-xl font-bold text-white mt-3" id="incomingDeviceName">iPhone Bağlanmak İstiyor</h3>
           <p class="text-xs sm:text-sm text-slate-300 mt-1.5">
-            Eşleşme Kodu: <strong id="incomingPairCodeText" class="font-mono text-sky-400">TR-8429</strong><br/>
-            Onayladığınızda telefondaki radyo kanalları araç ekranına aktarılacaktır.
+            Bağlama Kodu: <strong id="incomingPairCodeText" class="font-mono text-sky-400">TR-8429</strong><br/>
+            Onayladığınızda iPhone Wi-Fi paylaşımı üzerinden senkronizasyon başlar.
           </p>
           <div class="grid grid-cols-2 gap-3 mt-6">
             <button onclick="rejectConnectionRequest()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition cursor-pointer">
@@ -236,7 +304,7 @@
               value="TR-8429"
               maxlength="10"
               class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-center text-sky-400 uppercase outline-none focus:border-sky-500"
-              title="Telefon ile aynı eşleşme kodunu girin"
+              title="Telefon ile aynı bağlama kodunu girin"
             />
             <button onclick="applyPairCode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition cursor-pointer">
               Kod Gir
@@ -256,7 +324,7 @@
                 <span id="nowPlayingGenre" class="text-xs text-slate-400 truncate">Kanal seçin</span>
               </div>
               <h2 id="nowPlayingTitle" class="text-xl sm:text-2xl font-bold text-white truncate mt-0.5">Bir Radyo Seçin</h2>
-              <p id="playerStatusMsg" class="text-xs text-slate-400 truncate mt-0.5">Telefondan bağlantı onayı verildiğinde listeler eşitlenir.</p>
+              <p id="playerStatusMsg" class="text-xs text-slate-400 truncate mt-0.5">iPhone Wi-Fi paylaşımı ve bağlama koduyla eşleşir.</p>
             </div>
           </div>
 
@@ -314,7 +382,7 @@
           <p class="text-xs text-slate-400 text-center mt-3">iPhone kameranızı açıp bu kare barkodu okutun</p>
           <p id="activeUrlDisplay" class="text-[11px] font-mono text-sky-400/90 text-center mt-1 break-all">https://halilmerinos-sudo.github.io/AutoSync-Radyo/</p>
           <div class="mt-3 flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-            <span class="text-xs text-slate-400">Eşleşme Kodu:</span>
+            <span class="text-xs text-slate-400">Bağlama Kodu:</span>
             <strong id="modalPairCode" class="font-mono text-sm text-sky-400">TR-8429</strong>
             <button onclick="generateNewPairCode()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-white ml-1 cursor-pointer">Yenile</button>
           </div>
@@ -341,16 +409,16 @@
           </div>
 
           <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-indigo-400 mb-0.5">1. iPhone & Tesla Kurulumu</h3>
+            <h3 class="font-bold text-indigo-400 mb-0.5">1. Kare Barkod → Bağlama Kodu → Wi-Fi Paylaşım</h3>
             <p class="text-slate-300 text-xs leading-relaxed">
-              Kare barkodu okutup <strong>Safari</strong>'de açın, <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> ile yükleyin. Açıldığında araç ekranına otomatik bağlantı isteği gider.
+              Kare barkodu okutup açtığınızda iPhone önce <strong>Bağlama Kodu</strong> ister; <strong>Kişisel Erişim Noktası (Wi-Fi Paylaşımı)</strong> ile bağlanıp araç ekranından onay verirsiniz.
             </p>
           </div>
 
           <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
             <h3 class="font-bold text-emerald-400 mb-0.5">2. Yeni Kod Yüklediğinizde Güncelleme</h3>
             <p class="text-slate-300 text-xs leading-relaxed">
-              GitHub'da kodu güncellediğinizde üstteki yeşil <strong>"Programı Güncelle"</strong> butonuna basmanız yeterlidir; cihaz önbelleği sıfırlanıp en güncel sürüm açılır.
+              GitHub'da kodu güncellediğinizde üstteki yeşil <strong>"Programı Güncelle"</strong> butonuna basın; önbellek temizlenip en son sürüm açılır.
             </p>
           </div>
         </div>
@@ -439,7 +507,7 @@
     ];
 
     // =========================================================================
-    // 3. UYGULAMA DURUMU & TELEFONDAN ARACA BAĞLANTI İSTEĞİ MEKANİZMASI
+    // 3. UYGULAMA DURUMU & BAĞLAMA KODU + Wİ-Fİ PAYLAŞIM AKIŞI
     // =========================================================================
     const urlParams = new URLSearchParams(window.location.search);
     let pairCode = (urlParams.get("code") || localStorage.getItem("autoradio_pair_code") || "TR-8429").toUpperCase();
@@ -460,12 +528,62 @@
 
     function detectDeviceName() {
       const ua = navigator.userAgent || "";
-      if (/iPhone/i.test(ua)) return "iPhone (Kullanıcı Telefonu)";
-      if (/iPad/i.test(ua)) return "iPad";
+      if (/iPhone/i.test(ua)) return "iPhone (Wi-Fi Paylaşım)";
+      if (/iPad/i.test(ua)) return "iPad (Wi-Fi Paylaşım)";
       return "iPhone • Mobil Uygulama";
     }
 
-    // PROGRAMI GÜNCELLE (Önbelleği temizleyip en son sürümü GitHub'dan çeker, kayıtlı kanalları korur)
+    function updateHotspotStatus() {
+      const checked = document.getElementById("hotspotConfirmedCheck").checked;
+      const lbl = document.getElementById("hotspotStatusLabel");
+      lbl.textContent = checked ? "Aktif" : "Kapalı";
+      lbl.className = checked ? "text-[11px] text-emerald-400 font-semibold" : "text-[11px] text-amber-400 font-semibold";
+    }
+
+    function showPhoneGateScreen() {
+      document.getElementById("gatePairCodeInput").value = pairCode;
+      document.getElementById("phonePairGateScreen").classList.remove("hidden");
+      document.getElementById("phoneRemoteMainScreen").classList.add("hidden");
+    }
+
+    function showPhoneRemoteScreen() {
+      document.getElementById("phonePairGateScreen").classList.add("hidden");
+      document.getElementById("phoneRemoteMainScreen").classList.remove("hidden");
+    }
+
+    function reopenPairGate() {
+      showPhoneGateScreen();
+    }
+
+    function skipGateToRemote() {
+      showPhoneRemoteScreen();
+    }
+
+    // Telefonda bağlama kodunu onaylayıp Wi-Fi Paylaşım ile araca bağlantı isteği gönder
+    async function submitPairCodeAndConnect() {
+      const entered = document.getElementById("gatePairCodeInput").value.trim().toUpperCase();
+      if (!entered) {
+        alert("Lütfen araç ekranındaki bağlama kodunu girin.");
+        return;
+      }
+
+      const hotspotOn = document.getElementById("hotspotConfirmedCheck").checked;
+      if (!hotspotOn) {
+        alert("Lütfen önce iPhone'da Kişisel Erişim Noktası (Wi-Fi Paylaşımı) seçeneğini aktif edin.");
+        return;
+      }
+
+      pairCode = entered;
+      localStorage.setItem("autoradio_pair_code", pairCode);
+      updatePairCodeUI();
+      loadInitialFavorites();
+      subscribeToCloudRoom();
+
+      showPhoneRemoteScreen();
+      await sendConnectionRequest();
+    }
+
+    // PROGRAMI GÜNCELLE (Önbelleği temizleyip en son sürümü GitHub'dan çeker)
     async function forceAppUpdate() {
       const icon = document.getElementById("updateSpinIcon");
       if (icon) icon.classList.add("animate-spin");
@@ -610,11 +728,11 @@
 
       if (connectionStatus === "connected") {
         statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-        statusLabel.textContent = "iPhone ↔ Tesla Ekran Bağlı";
+        statusLabel.textContent = "iPhone ↔ Tesla Ekran Bağlı (Wi-Fi Paylaşım)";
         statusLabel.className = "text-emerald-400 font-medium";
 
         iphoneTitle.textContent = "✓ Tesla Ekran ile Eşleşti";
-        iphoneSub.textContent = "Eklediğiniz ve sildiğiniz kanallar araca aktarılıyor";
+        iphoneSub.textContent = "Wi-Fi paylaşımı üzerinden kanallar aktarılıyor";
         btnReq.textContent = "Bağlı";
         btnReq.className = "px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold shrink-0 cursor-pointer";
 
@@ -649,7 +767,7 @@
         statusLabel.textContent = "Bağlantı bekleniyor";
         statusLabel.className = "text-slate-400";
 
-        iphoneTitle.textContent = "Araç Bağlantısı Hazır";
+        iphoneTitle.textContent = "Wi-Fi Paylaşım Bağlantısı Hazır";
         iphoneSub.textContent = "Tesla ekrana eşleşme isteği gönderin";
         btnReq.textContent = "Araca Bağlan";
         btnReq.className = "px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 transition cursor-pointer shadow-md shadow-sky-500/20";
@@ -1194,6 +1312,7 @@
       document.getElementById("iphonePairBadge").textContent = "KOD: " + pairCode;
       document.getElementById("pairCodeInput").value = pairCode;
       document.getElementById("modalPairCode").textContent = pairCode;
+      document.getElementById("gatePairCodeInput").value = pairCode;
     }
 
     function applyPairCode() {
@@ -1218,7 +1337,7 @@
 
     function getShareableUrl() {
       const cleanBase = appBaseUrl.endsWith("/") ? appBaseUrl : appBaseUrl + "/";
-      return `${cleanBase}?code=${encodeURIComponent(pairCode)}&autoconnect=1`;
+      return `${cleanBase}?pair_mode=1&code=${encodeURIComponent(pairCode)}`;
     }
 
     function renderQrCode() {
@@ -1291,15 +1410,16 @@
     updateConnectionUI();
     subscribeToCloudRoom();
 
-    if (/iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    const isMobileDevice = /iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    if (isMobileDevice) {
       setViewMode("iphone");
     }
 
-    if (urlParams.get("autoconnect") === "1") {
-      localStorage.setItem("autoradio_pair_code", pairCode);
-      setTimeout(() => {
-        sendConnectionRequest();
-      }, 600);
+    // Kare barkod okutulduğunda (?pair_mode=1) veya telefonda henüz eşleşme yapılmadıysa önce Bağlama Kodu & Wi-Fi Paylaşım ekranını aç
+    if (urlParams.get("pair_mode") === "1" || (isMobileDevice && connectionStatus !== "connected")) {
+      showPhoneGateScreen();
+    } else {
+      showPhoneRemoteScreen();
     }
   </script>
 </body>
