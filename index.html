@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AutoRadio Sync" />
@@ -79,13 +82,20 @@
         <button onclick="setViewMode('tesla')" id="btnModeTesla" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Sadece Tesla Ekran</button>
       </div>
 
-      <!-- QR Okut & Telefona Yükle Butonu -->
+      <!-- Sağ İşlem Butonları: Programı Güncelle + QR Okut & Telefona Yükle -->
       <div class="flex items-center gap-2">
+        <button onclick="forceAppUpdate()" id="btnAppUpdate" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition cursor-pointer" title="GitHub'daki yeni sürümü önbelleği temizleyerek yükle">
+          <svg id="updateSpinIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Programı Güncelle</span>
+        </button>
+
         <button onclick="openQrModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-sky-500/25 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm12 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zM3 16a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm13 0h2m2 0h1m-5 4h2m2 0h1m-4-2v2" />
           </svg>
-          <span>QR Okut & Telefona Yükle</span>
+          <span>QR Okut & Ayarlar</span>
         </button>
       </div>
     </div>
@@ -286,11 +296,11 @@
     </section>
   </main>
 
-  <!-- ==================== QR KOD & KURULUM REHBERİ PENCERESİ (MODAL) ==================== -->
+  <!-- ==================== QR KOD, ADRES GÜNCELLEME & KURULUM REHBERİ PENCERESİ (MODAL) ==================== -->
   <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h2 class="text-lg font-bold text-white">Telefona Yükle & Araç Ekranıyla Eşleştir</h2>
+        <h2 class="text-lg font-bold text-white">Telefona Yükle, Adres & Program Güncelle</h2>
         <button onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">✕</button>
       </div>
 
@@ -302,7 +312,7 @@
             <img id="qrFallbackImg" alt="QR Kod" class="hidden w-[180px] h-[180px] block" />
           </div>
           <p class="text-xs text-slate-400 text-center mt-3">iPhone kameranızı açıp bu kare barkodu okutun</p>
-          <p class="text-[11px] font-mono text-sky-400/90 text-center mt-1 break-all">https://halilmerinos-sudo.github.io/AutoSync-Radyo/</p>
+          <p id="activeUrlDisplay" class="text-[11px] font-mono text-sky-400/90 text-center mt-1 break-all">https://halilmerinos-sudo.github.io/AutoSync-Radyo/</p>
           <div class="mt-3 flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
             <span class="text-xs text-slate-400">Eşleşme Kodu:</span>
             <strong id="modalPairCode" class="font-mono text-sm text-sky-400">TR-8429</strong>
@@ -310,34 +320,45 @@
           </div>
         </div>
 
-        <!-- Sağ: Adım Adım Yol Haritası -->
-        <div class="space-y-3.5 text-xs sm:text-sm">
-          <div class="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-sky-400 mb-1">1. Adım: iPhone'a Kurulum</h3>
-            <p class="text-slate-300 leading-relaxed">
-              Kare barkodu okutup <strong>Safari</strong>'de açın, alt ortadaki <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> ile telefonunuza kurun.
+        <!-- Sağ: Yayın Adresi Güncelleme & Adım Adım Yol Haritası -->
+        <div class="space-y-3 text-xs sm:text-sm">
+          <!-- YAYIN ADRESİ (URL) GÜNCELLEME KUTUSU -->
+          <div class="bg-slate-950 p-3.5 rounded-2xl border border-sky-500/40">
+            <label class="block text-xs font-bold text-sky-400 mb-1.5">Yayın Adresi (GitHub / Web Linki)</label>
+            <div class="flex gap-1.5">
+              <input
+                type="url"
+                id="customBaseUrlInput"
+                value="https://halilmerinos-sudo.github.io/AutoSync-Radyo/"
+                placeholder="https://..."
+                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-2 text-xs font-mono text-white outline-none"
+              />
+              <button onclick="updateAppBaseUrl()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 transition cursor-pointer">
+                Adresi Güncelle
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1.5">Adresi değiştirdiğinizde kare barkod ve eşleşme linki otomatik güncellenir.</p>
+          </div>
+
+          <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+            <h3 class="font-bold text-indigo-400 mb-0.5">1. iPhone & Tesla Kurulumu</h3>
+            <p class="text-slate-300 text-xs leading-relaxed">
+              Kare barkodu okutup <strong>Safari</strong>'de açın, <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> ile yükleyin. Açıldığında araç ekranına otomatik bağlantı isteği gider.
             </p>
           </div>
 
-          <div class="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-indigo-400 mb-1">2. Adım: Otomatik Bağlantı İsteği</h3>
-            <p class="text-slate-300 leading-relaxed">
-              Telefon uygulamasını açtığınızda (veya <strong>"Araca Bağlan"</strong>a bastığınızda) araçtaki Tesla ekrana otomatik eşleşme isteği gönderilir.
-            </p>
-          </div>
-
-          <div class="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-emerald-400 mb-1">3. Adım: Araçta Onaylama</h3>
-            <p class="text-slate-300 leading-relaxed">
-              Tesla ekranda beliren <strong>"Onayla ve Bağla"</strong> butonuna dokunduğunuz anda cihazlar eşleşir ve kanal listesi senkronize olur.
+          <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+            <h3 class="font-bold text-emerald-400 mb-0.5">2. Yeni Kod Yüklediğinizde Güncelleme</h3>
+            <p class="text-slate-300 text-xs leading-relaxed">
+              GitHub'da kodu güncellediğinizde üstteki yeşil <strong>"Programı Güncelle"</strong> butonuna basmanız yeterlidir; cihaz önbelleği sıfırlanıp en güncel sürüm açılır.
             </p>
           </div>
         </div>
       </div>
 
       <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap justify-between gap-2">
-        <button onclick="simulateQrInstallOnPhone()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer">
-          📱 Telefona Kuruldu Simülasyonu (Bağlantı İsteği Gönder)
+        <button onclick="forceAppUpdate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer">
+          🔄 Programı Şimdi Güncelle (Önbelleği Yenile)
         </button>
         <div class="flex gap-2">
           <button onclick="copyShareLink()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer">Bağlantıyı Kopyala</button>
@@ -352,9 +373,10 @@
 
   <script>
     // =========================================================================
-    // 0. SABİT YAYIN ADRESİ (GITHUB PAGES)
+    // 0. DİNAMİK & GÜNCELLENEBİLİR YAYIN ADRESİ (GITHUB PAGES)
     // =========================================================================
-    const APP_PUBLIC_URL = "https://halilmerinos-sudo.github.io/AutoSync-Radyo/";
+    const DEFAULT_APP_URL = "https://halilmerinos-sudo.github.io/AutoSync-Radyo/";
+    let appBaseUrl = localStorage.getItem("autoradio_base_url") || DEFAULT_APP_URL;
 
     // =========================================================================
     // 1. BULUT SENKRONİZASYON AYARLARI (FIREBASE FIRESTORE)
@@ -441,6 +463,52 @@
       if (/iPhone/i.test(ua)) return "iPhone (Kullanıcı Telefonu)";
       if (/iPad/i.test(ua)) return "iPad";
       return "iPhone • Mobil Uygulama";
+    }
+
+    // PROGRAMI GÜNCELLE (Önbelleği temizleyip en son sürümü GitHub'dan çeker, kayıtlı kanalları korur)
+    async function forceAppUpdate() {
+      const icon = document.getElementById("updateSpinIcon");
+      if (icon) icon.classList.add("animate-spin");
+
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((key) => caches.delete(key)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        }
+      } catch (e) {
+        console.warn("Önbellek temizleme uyarısı:", e);
+      }
+
+      const cleanBase = appBaseUrl.endsWith("/") ? appBaseUrl : appBaseUrl + "/";
+      const freshUrl = `${cleanBase}?code=${encodeURIComponent(pairCode)}&v=${Date.now()}`;
+      window.location.replace(freshUrl);
+    }
+
+    // YAYIN ADRESİNİ GÜNCELLE BUTONU
+    function updateAppBaseUrl() {
+      const inputEl = document.getElementById("customBaseUrlInput");
+      let val = inputEl.value.trim();
+      if (!val) {
+        alert("Lütfen geçerli bir web adresi girin.");
+        return;
+      }
+      if (!/^https?:\/\//i.test(val)) {
+        val = "https://" + val;
+      }
+      if (!val.endsWith("/")) {
+        val += "/";
+      }
+
+      appBaseUrl = val;
+      localStorage.setItem("autoradio_base_url", appBaseUrl);
+      inputEl.value = appBaseUrl;
+      document.getElementById("activeUrlDisplay").textContent = appBaseUrl;
+      renderQrCode();
+      alert("Yayın adresi güncellendi!\nYeni Adres: " + appBaseUrl);
     }
 
     async function sendConnectionRequest() {
@@ -1149,10 +1217,10 @@
     }
 
     function getShareableUrl() {
-      return `${APP_PUBLIC_URL}?code=${encodeURIComponent(pairCode)}&autoconnect=1`;
+      const cleanBase = appBaseUrl.endsWith("/") ? appBaseUrl : appBaseUrl + "/";
+      return `${cleanBase}?code=${encodeURIComponent(pairCode)}&autoconnect=1`;
     }
 
-    // Çift Katmanlı Garantili Kare Barkod Çizici (QRious Canvas + Yedek QR API)
     function renderQrCode() {
       const targetUrl = getShareableUrl();
       const canvas = document.getElementById("qrCanvas");
@@ -1176,25 +1244,20 @@
         }
       }
 
-      // Eğer script engellendiyse doğrudan anında QR görseli yükle
       canvas.classList.add("hidden");
       fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(targetUrl)}`;
       fallbackImg.classList.remove("hidden");
     }
 
     function openQrModal() {
+      document.getElementById("customBaseUrlInput").value = appBaseUrl;
+      document.getElementById("activeUrlDisplay").textContent = appBaseUrl;
       document.getElementById("qrModal").classList.remove("hidden");
       renderQrCode();
     }
 
     function closeQrModal() {
       document.getElementById("qrModal").classList.add("hidden");
-    }
-
-    function simulateQrInstallOnPhone() {
-      closeQrModal();
-      setViewMode("split");
-      sendConnectionRequest();
     }
 
     function copyShareLink() {
