@@ -11,8 +11,8 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- QR Kod Üretici -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Garantili QR Kod Üretici (QRious - Saf Canvas/DataURL) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
   <!-- Firebase SDK (Gerçek Cihazlar Arası Bulut Senkronizasyonu ve Bağlantı İsteği İçin) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -295,10 +295,13 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5 items-center">
-        <!-- Sol: QR Kod Alanı -->
+        <!-- Sol: Garantili Kare Barkod Alanı -->
         <div class="flex flex-col items-center bg-slate-950 p-5 rounded-2xl border border-slate-800">
-          <div id="qrcodeContainer" class="bg-white p-3 rounded-2xl shadow-lg"></div>
-          <p class="text-xs text-slate-400 text-center mt-3">iPhone kameranızı açıp bu QR kodu okutun</p>
+          <div class="bg-white p-3.5 rounded-2xl shadow-lg flex items-center justify-center min-w-[208px] min-h-[208px]">
+            <canvas id="qrCanvas" width="180" height="180" class="block"></canvas>
+            <img id="qrFallbackImg" alt="QR Kod" class="hidden w-[180px] h-[180px] block" />
+          </div>
+          <p class="text-xs text-slate-400 text-center mt-3">iPhone kameranızı açıp bu kare barkodu okutun</p>
           <p class="text-[11px] font-mono text-sky-400/90 text-center mt-1 break-all">https://halilmerinos-sudo.github.io/AutoSync-Radyo/</p>
           <div class="mt-3 flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
             <span class="text-xs text-slate-400">Eşleşme Kodu:</span>
@@ -312,7 +315,7 @@
           <div class="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
             <h3 class="font-bold text-sky-400 mb-1">1. Adım: iPhone'a Kurulum</h3>
             <p class="text-slate-300 leading-relaxed">
-              QR kodu okutup <strong>Safari</strong>'de açın, alt ortadaki <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> ile telefonunuza kurun.
+              Kare barkodu okutup <strong>Safari</strong>'de açın, alt ortadaki <strong>Paylaş (↑) → Ana Ekrana Ekle</strong> ile telefonunuza kurun.
             </p>
           </div>
 
@@ -440,7 +443,6 @@
       return "iPhone • Mobil Uygulama";
     }
 
-    // Telefondan araca bağlantı isteği gönder
     async function sendConnectionRequest() {
       connectionStatus = "pending";
       localStorage.setItem(`autoradio_conn_${pairCode}`, "pending");
@@ -480,7 +482,6 @@
       document.getElementById("teslaIncomingRequestCard").classList.remove("hidden");
     }
 
-    // Araç ekranında isteği ONAYLA
     async function approveConnectionRequest() {
       document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
       connectionStatus = "connected";
@@ -507,7 +508,6 @@
       }
     }
 
-    // Araç ekranında isteği REDDET
     async function rejectConnectionRequest() {
       document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
       connectionStatus = "rejected";
@@ -601,10 +601,10 @@
         }
       } else {
         favorites = [
-          TURKEY_RADIO_CATALOG[0], // Baba Radyo
-          TURKEY_RADIO_CATALOG[1], // Kral FM
-          TURKEY_RADIO_CATALOG[3], // PowerTürk FM
-          TURKEY_RADIO_CATALOG[5]  // JoyTürk
+          TURKEY_RADIO_CATALOG[0],
+          TURKEY_RADIO_CATALOG[1],
+          TURKEY_RADIO_CATALOG[3],
+          TURKEY_RADIO_CATALOG[5]
         ];
         saveFavorites(false);
       }
@@ -1082,7 +1082,7 @@
     }
 
     // =========================================================================
-    // 7. SEKMELER, GÖRÜNÜM MODU & QR KOD KURULUM SİMÜLASYONU
+    // 7. SEKMELER, GÖRÜNÜM MODU & GARANTİLİ KARE BARKOD (QR) ÜRETİCİSİ
     // =========================================================================
     function switchIphoneTab(tab) {
       ["search", "favorites", "custom"].forEach((t) => {
@@ -1152,17 +1152,34 @@
       return `${APP_PUBLIC_URL}?code=${encodeURIComponent(pairCode)}&autoconnect=1`;
     }
 
+    // Çift Katmanlı Garantili Kare Barkod Çizici (QRious Canvas + Yedek QR API)
     function renderQrCode() {
-      const box = document.getElementById("qrcodeContainer");
-      box.innerHTML = "";
-      new QRCode(box, {
-        text: getShareableUrl(),
-        width: 170,
-        height: 170,
-        colorDark: "#090d16",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
+      const targetUrl = getShareableUrl();
+      const canvas = document.getElementById("qrCanvas");
+      const fallbackImg = document.getElementById("qrFallbackImg");
+
+      if (typeof QRious !== "undefined") {
+        try {
+          new QRious({
+            element: canvas,
+            value: targetUrl,
+            size: 180,
+            level: "M",
+            background: "#ffffff",
+            foreground: "#090d16"
+          });
+          canvas.classList.remove("hidden");
+          fallbackImg.classList.add("hidden");
+          return;
+        } catch (e) {
+          console.warn("QRious canvas hatası, yedek QR görseline geçiliyor:", e);
+        }
+      }
+
+      // Eğer script engellendiyse doğrudan anında QR görseli yükle
+      canvas.classList.add("hidden");
+      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(targetUrl)}`;
+      fallbackImg.classList.remove("hidden");
     }
 
     function openQrModal() {
@@ -1211,12 +1228,10 @@
     updateConnectionUI();
     subscribeToCloudRoom();
 
-    // iPhone / Mobil cihazdan açıldığında otomatik olarak sadece iPhone kumanda ekranını göster
     if (/iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
       setViewMode("iphone");
     }
 
-    // Telefon QR kod ile (?autoconnect=1) açıldığında araca otomatik bağlantı isteği gönder
     if (urlParams.get("autoconnect") === "1") {
       localStorage.setItem("autoradio_pair_code", pairCode);
       setTimeout(() => {
