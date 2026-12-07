@@ -1,1426 +1,316 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="AutoRadio Sync" />
-  <meta name="theme-color" content="#090d16" />
-  <title>AutoRadio Sync TR — iPhone & Tesla Ekran Radyo Senkronizasyonu</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Garantili QR Kod Üretici (QRious) -->
-  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
-  <!-- Firebase SDK (Gerçek Cihazlar Arası Bulut Senkronizasyonu ve Bağlantı İsteği İçin) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      background-color: #070b14;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
-    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
-
-    @keyframes eqBar {
-      0%, 100% { height: 22%; }
-      50% { height: 95%; }
-    }
-    .eq-bar { animation: eqBar 0.75s ease-in-out infinite; }
-    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
-    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
-    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
-
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-    }
-    .pulse-ring { animation: pulseRing 2s infinite; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Müzik Arşivi — Tam Ses Kayıtları</title>
+<style>
+/* ===== Genel değişkenler ve sıfırlama ===== */
+:root{
+  --arka:#07080d; --panel:#12151f; --panel2:#1b2030;
+  --cizgi:#2a3145; --yazi:#e9edf7; --soluk:#98a1b8;
+  --vurgu:#ffb400; --vurgu2:#ff5d7a; --yesil:#39d98a;
+  --golge:0 18px 45px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 700px at 50% -10%,#1a2138 0%,var(--arka) 60%);
+  color:var(--yazi); min-height:100vh; padding:18px;
+  font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+/* ===== Üst başlık ===== */
+.ustBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  max-width:1400px;margin:0 auto 16px}
+.marka{font-size:26px;font-weight:800;letter-spacing:.5px}
+.marka span{color:var(--vurgu)}
+.saatKutu{margin-left:auto;background:var(--panel);border:1px solid var(--cizgi);
+  border-radius:10px;padding:8px 14px;font-variant-numeric:tabular-nums;color:var(--soluk)}
+/* ===== Yerleşim ===== */
+.duzen{display:grid;grid-template-columns:1fr 340px;gap:16px;
+  max-width:1400px;margin:0 auto;align-items:start}
+@media (max-width:1150px){.duzen{grid-template-columns:1fr}}
+.kart{background:var(--panel);border:1px solid var(--cizgi);border-radius:16px;
+  box-shadow:var(--golge);overflow:hidden}
+.kartBaslik{padding:12px 14px;border-bottom:1px solid var(--cizgi);
+  font-size:13px;font-weight:700;letter-spacing:1.2px;color:var(--soluk);
+  text-transform:uppercase;display:flex;align-items:center;gap:8px}
+/* ===== Kanal listesi ===== */
+.kanalListe{max-height:70vh;overflow:auto}
+.kanalOge{display:flex;gap:10px;align-items:center;padding:11px 14px;
+  cursor:pointer;border-bottom:1px solid rgba(255,255,255,.05);transition:.15s}
+.kanalOge:hover{background:var(--panel2)}
+.kanalOge.aktif{background:linear-gradient(90deg,rgba(255,180,0,.22),transparent);
+  border-left:3px solid var(--vurgu)}
+.kanalNo{width:30px;height:30px;flex:0 0 30px;border-radius:8px;
+  background:var(--panel2);display:grid;place-items:center;font-weight:800;
+  font-size:13px;color:var(--vurgu)}
+.kanalAd{font-size:14px;font-weight:600;line-height:1.25}
+.kanalTur{font-size:11px;color:var(--soluk)}
+/* ===== Ekran ===== */
+.ekranSar{position:relative;background:#000;border-radius:16px;overflow:hidden;
+  border:1px solid var(--cizgi);box-shadow:var(--golge)}
+.ekran{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.ekran iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* Kanal bilgi bandi (OSD) */
+.osd{position:absolute;left:16px;bottom:16px;right:16px;pointer-events:none;
+  background:rgba(8,10,16,.82);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;
+  display:flex;gap:12px;align-items:center;opacity:0;transform:translateY(12px);
+  transition:.35s}
+.osd.gorunur{opacity:1;transform:translateY(0)}
+.osdNo{background:var(--vurgu);color:#141414;font-weight:900;border-radius:8px;
+  padding:6px 10px;font-size:16px}
+.osdAd{font-weight:700}
+.osdParca{font-size:12px;color:var(--soluk)}
+</style>
+<style>
+.arsivOynatici{padding:26px;text-align:center;min-height:360px;background:radial-gradient(ellipse at top,#252438,#090b13)}
+.arsivOynatici h2{margin:12px 0;overflow-wrap:anywhere}.arsivOynatici p{color:var(--soluk);line-height:1.6;margin:10px 0}.muzikSimge{font-size:72px;color:var(--vurgu)}
+#sesOynatici{width:100%;margin:16px 0}#arsivBag{color:var(--vurgu)}#parcaAlan{max-height:370px;overflow:auto;margin-top:20px;display:grid;gap:8px}
+.parcaSec{padding:13px;text-align:left;background:var(--panel);color:var(--yazi);border:1px solid var(--cizgi);border-radius:10px;cursor:pointer;font:inherit;overflow-wrap:anywhere}.parcaSec.aktif{border-color:var(--vurgu);color:var(--vurgu)}
+button.ytOge{width:100%;text-align:left;font:inherit;background:transparent;color:var(--yazi);border:0;border-bottom:1px solid var(--cizgi);grid-template-columns:70px minmax(0,1fr)}button.ytOge .ytKapak{width:70px;height:55px;object-fit:cover}.ytOge.aktif{background:#332b16}.ytBaslik{overflow-wrap:anywhere}.sonucListe{display:block!important;max-height:70vh;overflow:auto}.araDugme:disabled{opacity:.6}#bildirim{pointer-events:none}
+</style>
 </head>
-<body class="min-h-screen flex flex-col">
+<style>
+/* ===== Alt kontrol çubuğu ===== */
+.altBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:12px;border-top:1px solid var(--cizgi);background:var(--panel)}
+.dugme{background:var(--panel2);color:var(--yazi);border:1px solid var(--cizgi);
+  border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.dugme:hover{background:#262d42;border-color:#3b4560}
+.dugme.ana{background:var(--vurgu);color:#151515;border-color:var(--vurgu)}
+.dugme.ana:hover{filter:brightness(1.08)}
+.dugme.kirmizi{background:var(--vurgu2);color:#1a1a1a;border-color:var(--vurgu2)}
+.sesSar{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--soluk);font-size:12px}
+input[type=range]{accent-color:var(--vurgu);width:120px}
+/* ===== Şarklı listesi ===== */
+.parcaListe{max-height:52vh;overflow:auto}
+.parcaOge{display:flex;gap:9px;align-items:center;padding:9px 13px;cursor:pointer;
+  font-size:13px;border-bottom:1px solid rgba(255,255,255,.045)}
+.parcaOge:hover{background:var(--panel2)}
+.parcaOge.aktif{background:rgba(57,217,138,.14);color:#bff5d8}
+.parcaNo{color:var(--soluk);font-size:11px;width:24px;flex:0 0 24px;text-align:right}
+.parcaSure{margin-left:auto;color:var(--soluk);font-size:11px;font-variant-numeric:tabular-nums}
+/* ===== EPG rehberi ===== */
+.rehberOrtu{position:fixed;inset:0;background:rgba(3,4,8,.86);z-index:60;
+  display:none;padding:24px;overflow:auto}
+.rehberOrtu.acik{display:block}
+.rehber{max-width:1150px;margin:0 auto;background:var(--panel);
+  border:1px solid var(--cizgi);border-radius:18px;overflow:hidden;box-shadow:var(--golge)}
+.rehberUst{display:flex;align-items:center;gap:12px;padding:16px 18px;
+  border-bottom:1px solid var(--cizgi)}
+.rehberUst h2{font-size:18px}
+.rehberTablo{width:100%;border-collapse:collapse;font-size:13px}
+.rehberTablo th,.rehberTablo td{padding:9px 12px;text-align:left;
+  border-bottom:1px solid rgba(255,255,255,.06)}
+.rehberTablo th{color:var(--soluk);font-size:11px;text-transform:uppercase;
+  letter-spacing:1px;position:sticky;top:0;background:var(--panel2)}
+.rehberTablo tr:hover td{background:var(--panel2);cursor:pointer}
+.simdi{color:var(--yesil);font-weight:700}
+.rozet{display:inline-block;background:var(--panel2);border:1px solid var(--cizgi);
+  border-radius:20px;padding:2px 9px;font-size:11px;color:var(--soluk)}
+/* ===== Kumanda ===== */
+.kumandaOrtu{position:fixed;inset:0;background:rgba(3,4,8,.8);z-index:70;
+  display:none;place-items:center;padding:20px}
+.kumandaOrtu.acik{display:grid}
+.kumanda{width:270px;background:linear-gradient(180deg,#242a3b,#14181f);
+  border:1px solid #39415c;border-radius:28px;padding:18px;box-shadow:var(--golge)}
+.kumandaBaslik{text-align:center;font-size:11px;letter-spacing:2px;
+  color:var(--soluk);margin-bottom:14px}
+.tusIzgara{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tus{background:#2c3348;border:1px solid #3d4763;color:var(--yazi);
+  border-radius:12px;padding:11px 0;font-size:13px;font-weight:700;cursor:pointer}
+.tus:hover{background:#3a435e}
+.tus:active{transform:scale(.94)}
+.tus.guc{background:var(--vurgu2);color:#141414;border-color:var(--vurgu2)}
+.tus.ok{background:var(--vurgu);color:#141414;border-color:var(--vurgu)}
+.tus.genis{grid-column:span 3}
+/* ===== Bildirim ===== */
+.bildirim{position:fixed;top:18px;left:50%;transform:translate(-50%,-140%);
+  background:var(--vurgu);color:#141414;font-weight:700;font-size:13px;
+  padding:10px 18px;border-radius:12px;z-index:90;transition:.3s}
+.bildirim.gorunur{transform:translate(-50%,0)}
+/* ===== Dosya kipi uyarı şeridi ===== */
+.dosyaUyari{display:none;background:#3a2f16;border-top:1px solid #5c4a1e;
+  color:#f0d79a;font-size:12.5px;line-height:1.6;padding:10px 16px}
+.dosyaUyari a{color:var(--vurgu);font-weight:700}
+.ipucu{padding:12px 14px;font-size:12px;color:var(--soluk);line-height:1.65}
+.ipucu kbd{background:var(--panel2);border:1px solid var(--cizgi);border-radius:5px;
+  padding:1px 6px;font-size:11px}
 
-  <!-- ÜST KONTROL BARI -->
-  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <!-- Marka & Durum -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-          </svg>
+/* ===== Müzik TV · belirgin arama paneli ===== */
+.aramaKart{border-color:var(--vurgu)}
+.aramaKutu{display:flex;flex-direction:column;gap:10px;padding:12px}
+.aramaSatir{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;
+  background:linear-gradient(180deg,#1d2436,#141926);
+  border:2px solid var(--vurgu);border-radius:14px;
+  box-shadow:0 0 0 3px rgba(255,180,0,.10),0 10px 30px rgba(0,0,0,.45)}
+.aramaIkon{font-size:20px;flex:0 0 auto;filter:drop-shadow(0 0 6px rgba(255,180,0,.5))}
+#aramaGiris{flex:1;min-width:0;background:transparent;border:0;outline:0;
+  color:var(--yazi);font-size:17px;font-weight:600;padding:12px 2px}
+#aramaGiris::placeholder{color:#7d879e;font-weight:500}
+.araDugme{padding:13px 22px;border:0;border-radius:11px;cursor:pointer;
+  background:linear-gradient(180deg,#ffc63a,var(--vurgu));color:#141005;
+  font-size:15px;font-weight:900;letter-spacing:.3px;
+  box-shadow:0 6px 16px rgba(255,180,0,.35)}
+.araDugme:active{transform:translateY(1px)}
+.araTemizle{padding:13px 15px;border:1px solid var(--cizgi);border-radius:11px;
+  background:var(--panel2);color:var(--soluk);font-size:16px;font-weight:800;cursor:pointer}
+.aramaBilgiKutu{font-size:12.5px;line-height:1.6;color:var(--soluk)}
+.aramaBilgiKutu b{color:var(--vurgu)}
+.oneriSira{display:flex;flex-wrap:wrap;gap:6px}
+.oneriEtiket{padding:7px 13px;border:1px solid var(--cizgi);border-radius:999px;
+  background:var(--panel2);color:var(--yazi);font-size:12.5px;font-weight:700;cursor:pointer}
+.oneriEtiket:hover{border-color:var(--vurgu);color:var(--vurgu)}
+.sonucListe{display:none;flex-direction:column;gap:7px;max-height:46vh;overflow:auto}
+.sonucListe.acik{display:flex}
+.bosDurum{padding:16px 14px;font-size:12.5px;line-height:1.6;color:var(--soluk)}
+.bosDurum::before{content:"🔍 ";}
+.ytOge{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;
+  padding:7px;background:var(--panel2);border:1px solid var(--cizgi);
+  border-radius:11px;cursor:pointer;text-align:left}
+.ytOge:hover,.ytOge.aktif{border-color:var(--vurgu);background:#20283b}
+.ytKapak{width:96px;height:54px;object-fit:cover;border-radius:7px;background:#000}
+.ytBaslik{font-size:13px;font-weight:700;line-height:1.3}
+.ytKanal{font-size:11px;color:var(--soluk);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytSure{font-size:11px;color:var(--vurgu);font-weight:800}
+.ytRozet{display:inline-block;margin-right:6px;padding:2px 7px;border-radius:5px;
+  background:var(--vurgu2);color:#fff;font-size:10px;font-weight:900;letter-spacing:1px}
+.aramaYukleniyor{display:flex;align-items:center;gap:10px;color:var(--soluk);font-size:13px;padding:14px}
+.donen{width:17px;height:17px;border:3px solid var(--cizgi);border-top-color:var(--vurgu);
+  border-radius:50%;animation:don .8s linear infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+.aramaHata{padding:14px;border:1px solid var(--vurgu2);border-radius:12px;
+  background:linear-gradient(120deg,#2a1016,#181c28);font-size:13px;line-height:1.6}
+.aramaHata b{display:block;color:var(--vurgu2);font-size:15px;margin-bottom:6px}
+.hataBag{display:inline-block;margin-top:10px;padding:10px 14px;border-radius:9px;
+  background:var(--vurgu);color:#141005;font-weight:900;text-decoration:none}
+@media (max-width:1150px){.sonucListe{max-height:none}}
+</style>
+<body>
+
+<!-- ===== Üst başlık ===== -->
+<div class="ustBar">
+  <div class="marka">▶ MÜZİK <span>TV</span></div>
+  <span class="rozet" id="rozetOzet">Internet Archive</span>
+  <div class="saatKutu" id="saatKutu">--:--:--</div>
+</div>
+
+<div class="duzen">
+
+  <!-- ===== Orta: ekran ve kontroller ===== -->
+  <div>
+    <div class="ekranSar arsivOynatici">
+      <img id="kapak" alt="Seçilen kaydın kapağı" hidden>
+      <div class="muzikSimge">♫</div>
+      <h2 id="kayitAdi">Müzik Arşivi</h2>
+      <p id="kayitSanatci">YouTube kullanılmaz · Internet Archive</p>
+      <p id="simdiCalan">Arama yapın, bir kayıt ve ardından şarkı seçin.</p>
+      <audio id="sesOynatici" controls preload="none"></audio>
+      <p id="kayitBilgi">Tam dosyalar çalınır; kısa ön dinleme sınırı uygulanmaz. Bazı kayıtlar eksik olabilir.</p>
+      <a id="arsivBag" hidden target="_blank" rel="noopener noreferrer">Kaynağı ve kullanım haklarını gör</a>
+      <div id="parcaAlan" aria-label="Kayıttaki şarkılar"></div>
+    </div>
+    <div class="altBar">
+        
+        <button class="dugme ana" id="oynatDugme" data-islem="oynatDurdur">▶ Oynat</button>
+        
+        <button class="dugme" data-islem="parcaDegistir" data-deger="-1">◀ Parça</button>
+        <button class="dugme" data-islem="parcaDegistir" data-deger="1">Parça ▶</button>
+        <button class="dugme" data-islem="karisikDegis" id="karisikDugme">🔀 Karışık: Kapalı</button>
+        <button class="dugme" data-islem="rehberAcKapa">🔎 Şarkılar</button>
+        <button class="dugme kirmizi" data-islem="kumandaAcKapa">🎛 Kumanda</button>
+        <div class="sesSar">
+          🔊 <input type="range" id="sesKaydirac" min="0" max="100" value="85">
+          <span id="sesYazi">85</span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">AutoRadio Sync</h1>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">🇹🇷 TR</span>
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Wi-Fi Paylaşım</span>
-          </div>
-          <p id="syncStatusText" class="text-xs text-slate-400 flex items-center gap-1.5">
-            <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="connectionStateLabel">Bağlantı bekleniyor</span> • Kod: <strong id="headerPairCode" class="font-mono text-white">TR-8429</strong>
-          </p>
-        </div>
-      </div>
-
-      <!-- Görünüm Modu Seçici -->
-      <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 text-xs font-medium">
-        <button onclick="setViewMode('split')" id="btnModeSplit" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white transition cursor-pointer">Çift Ekran</button>
-        <button onclick="setViewMode('iphone')" id="btnModeIphone" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Sadece iPhone</button>
-        <button onclick="setViewMode('tesla')" id="btnModeTesla" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Sadece Tesla Ekran</button>
-      </div>
-
-      <!-- Sağ İşlem Butonları: Programı Güncelle + QR Okut & Ayarlar -->
-      <div class="flex items-center gap-2">
-        <button onclick="forceAppUpdate()" id="btnAppUpdate" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-emerald-600/20 transition cursor-pointer" title="GitHub'daki yeni sürümü önbelleği temizleyerek yükle">
-          <svg id="updateSpinIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>Programı Güncelle</span>
-        </button>
-
-        <button onclick="openQrModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-sky-500/25 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm12 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V4zM3 16a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H4a1 1 0 01-1-1v-4zm13 0h2m2 0h1m-5 4h2m2 0h1m-4-2v2" />
-          </svg>
-          <span>QR Okut & Ayarlar</span>
-        </button>
       </div>
     </div>
-  </header>
 
-  <!-- ANA ÇALIŞMA ALANI -->
-  <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-    <!-- ==================== SOL PANEL: iPHONE UYGULAMASI ==================== -->
-    <section id="iphonePanel" class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-[2rem] p-4 shadow-2xl relative overflow-hidden min-h-[580px]">
-      <!-- iPhone Üst Çubuk -->
-      <div class="flex items-center justify-between text-[11px] text-slate-400 px-2 pb-3 border-b border-slate-800/80">
-        <span class="font-semibold text-slate-200">iPhone • Kumanda</span>
-        <span class="px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 text-[10px] font-mono text-sky-400" id="iphonePairBadge">KOD: TR-8429</span>
-        <span>Hotspot • 5G</span>
+  <!-- ===== Sağ: Müzik arşivi arama paneli ===== -->
+  <div class="kart aramaKart">
+    <div class="kartBaslik">🎵 Müzik TV · <span style="color:var(--vurgu2)">Internet Archive</span></div>
+    <div class="aramaKutu">
+      <div class="aramaSatir">
+        <span class="aramaIkon">🔍</span>
+        <input id="aramaGiris" type="text" autocomplete="off"
+          placeholder="Sanatçı ya da şarkı adı yazın…">
+        <button class="araDugme" id="bulDugme">Bul</button>
+        <button class="araTemizle" id="temizleDugme" title="Temizle">✕</button>
       </div>
-
-      <!-- KARE BARKOD OKUTULDUĞUNDA ÖNCE ÇIKAN BAĞLAMA KODU & Wİ-Fİ PAYLAŞIM EKRANI -->
-      <div id="phonePairGateScreen" class="mt-4 bg-slate-950/95 border border-sky-500/40 rounded-3xl p-5 space-y-4">
-        <div class="text-center">
-          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/40 text-sky-400 flex items-center justify-center mx-auto mb-3">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-            </svg>
-          </div>
-          <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
-            Önce Bağlama Kodu
-          </span>
-          <h2 class="text-lg font-bold text-white mt-2">Araç Ekranı ile Eşleştir</h2>
-          <p class="text-xs text-slate-400 mt-1">
-            iPhone'da <strong>Kişisel Erişim Noktası (Wi-Fi Paylaşımı)</strong> açık olsun; araç ekranı bu Wi-Fi ağına bağlansın ve bağlama kodunu girin.
-          </p>
-        </div>
-
-        <!-- Wi-Fi Paylaşım (Kişisel Erişim Noktası) Durum Kartı -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="font-semibold text-sky-300 flex items-center gap-1.5">
-              <span>📶</span> Wi-Fi Paylaşımı (Kişisel Erişim Noktası)
-            </span>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input type="checkbox" id="hotspotConfirmedCheck" checked onchange="updateHotspotStatus()" class="accent-sky-500 w-4 h-4 rounded cursor-pointer" />
-              <span class="text-[11px] text-emerald-400 font-semibold" id="hotspotStatusLabel">Aktif</span>
-            </label>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            iPhone: <strong>Ayarlar → Kişisel Erişim Noktası → Başkalarının Bağlanmasına İzin Ver</strong> açık olmalıdır. Araçtaki Tesla ekran bu ağa bağlandığında bağlantı isteği iletilir.
-          </p>
-        </div>
-
-        <!-- Bağlama Kodu Giriş Alanı -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bağlama Kodu</label>
-          <div class="flex gap-2">
-            <input
-              type="text"
-              id="gatePairCodeInput"
-              value="TR-8429"
-              maxlength="10"
-              placeholder="Örn: TR-8429"
-              class="flex-1 bg-slate-900 border-2 border-slate-700 focus:border-sky-500 rounded-2xl px-4 py-3 text-base font-mono font-bold text-center text-sky-400 uppercase tracking-widest outline-none transition"
-            />
-          </div>
-        </div>
-
-        <button onclick="submitPairCodeAndConnect()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-sky-500/25 transition cursor-pointer">
-          Bağlama Kodunu Onayla ve Wi-Fi Paylaşımla Bağlan
-        </button>
-
-        <div class="text-center">
-          <button onclick="skipGateToRemote()" class="text-[11px] text-slate-400 hover:text-sky-400 underline cursor-pointer">
-            Kodu zaten girdim, doğrudan Kumanda ekranına geç
-          </button>
-        </div>
+      <div class="aramaBilgiKutu" id="aramaBilgi">
+        Herhangi bir sanatçı veya şarkıyı yazıp <b>Bul</b> deyin ya da Enter’a basın —
+        Arşivde aranır; kaydı açıp içindeki şarkıyı seçin.
       </div>
-
-      <!-- KUMANDA ANA EKRANI (BAĞLAMA KODU SONRASI AÇILIR) -->
-      <div id="phoneRemoteMainScreen" class="hidden">
-        <!-- TELEFONDAN ARACA BAĞLANTI İSTEĞİ ÇUBUĞU -->
-        <div id="iphoneConnectBanner" class="mt-3 p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p id="iphoneConnTitle" class="text-xs font-bold text-white truncate">Wi-Fi Paylaşım Bağlantısı Hazır</p>
-            <p id="iphoneConnSub" class="text-[11px] text-slate-400 truncate">Tesla ekrana eşleşme isteği gönderin</p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="reopenPairGate()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer" title="Bağlama Kodunu Değiştir">
-              Kod
-            </button>
-            <button id="btnSendConnectReq" onclick="sendConnectionRequest()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition cursor-pointer shadow-md shadow-sky-500/20">
-              Araca Bağlan
-            </button>
-          </div>
-        </div>
-
-        <!-- iPhone Sekmeler -->
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl mt-3 border border-slate-800/80 text-xs font-semibold">
-          <button onclick="switchIphoneTab('search')" id="tabSearch" class="py-2 rounded-lg bg-sky-500 text-white transition cursor-pointer">Kanal Ara (TR)</button>
-          <button onclick="switchIphoneTab('favorites')" id="tabFavorites" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">
-            Listem (<span id="favCountBadge">0</span>)
-          </button>
-          <button onclick="switchIphoneTab('custom')" id="tabCustom" class="py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer">+ Özel URL</button>
-        </div>
-
-        <!-- SEKME 1: KANAL ARAMA (SADECE TÜRKİYE) -->
-        <div id="viewSearch" class="mt-3 space-y-3">
-          <div class="relative">
-            <input
-              type="text"
-              id="searchInput"
-              oninput="handleLiveSearch(this.value)"
-              placeholder="Türkiye radyosu ara... (örn: baba, kral, power)"
-              autocomplete="off"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl pl-10 pr-16 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
-            />
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-            </svg>
-            <button onclick="clearSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-2.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-1 rounded-lg cursor-pointer">Temizle</button>
-          </div>
-
-          <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
-            <span id="searchInfoLabel">🇹🇷 Sadece Türkiye (TR) kanalları listeleniyor</span>
-            <span id="apiLoadingSpinner" class="hidden text-sky-400 animate-pulse">Canlı TR aranıyor...</span>
-          </div>
-
-          <!-- Arama Sonuç Listesi -->
-          <div id="searchResultsList" class="space-y-2 max-h-[390px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- SEKME 2: EŞLEŞMİŞ FAVORİ LİSTESİ -->
-        <div id="viewFavorites" class="hidden mt-3 space-y-2">
-          <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-            <span>Araç ekranıyla senkronize liste</span>
-            <button onclick="resetDefaultChannels()" class="text-sky-400 hover:underline cursor-pointer">Varsayılanları Yükle</button>
-          </div>
-          <div id="iphoneFavoritesList" class="space-y-2 max-h-[410px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <!-- SEKME 3: MANUEL ÖZEL STREAM URL EKLEME -->
-        <div id="viewCustom" class="hidden mt-3 space-y-3 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
-          <h3 class="text-sm font-semibold text-white">Özel Radyo Yayını (Stream URL) Ekle</h3>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Kanal Adı</label>
-            <input type="text" id="customName" placeholder="Örn: Baba Radyo Özel" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Kategori / Tür</label>
-            <input type="text" id="customGenre" placeholder="Örn: Arabesk / Pop / Haber" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Yayın Akış Linki (MP3 / AAC / M3U8)</label>
-            <input type="url" id="customUrl" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-sky-500" />
-          </div>
-          <button onclick="addCustomChannel()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
-            + Listeye Ekle ve Araç Ekranına Gönder
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SAĞ PANEL: ANDROID TESLA ARAÇ EKRANI ==================== -->
-    <section id="teslaPanel" class="lg:col-span-7 bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-slate-800 rounded-[2rem] p-5 shadow-2xl flex flex-col justify-between min-h-[580px] relative overflow-hidden">
-
-      <!-- ARAÇ EKRANINDA GELEN BAĞLANTI İSTEĞİ ONAY PENCERESİ (OVERLAY) -->
-      <div id="teslaIncomingRequestCard" class="hidden absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-6">
-        <div class="bg-slate-900 border-2 border-sky-500 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl pulse-ring">
-          <div class="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-400 flex items-center justify-center mx-auto mb-4">
-            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-            </svg>
-          </div>
-          <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-sky-500/20 text-sky-300">Wi-Fi Paylaşım Bağlantı İsteği</span>
-          <h3 class="text-xl font-bold text-white mt-3" id="incomingDeviceName">iPhone Bağlanmak İstiyor</h3>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1.5">
-            Bağlama Kodu: <strong id="incomingPairCodeText" class="font-mono text-sky-400">TR-8429</strong><br/>
-            Onayladığınızda iPhone Wi-Fi paylaşımı üzerinden senkronizasyon başlar.
-          </p>
-          <div class="grid grid-cols-2 gap-3 mt-6">
-            <button onclick="rejectConnectionRequest()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition cursor-pointer">
-              Reddet
-            </button>
-            <button onclick="approveConnectionRequest()" class="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer">
-              ✓ Onayla ve Bağla
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tesla Ekran Üst Bilgi -->
-      <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
-          <div class="flex items-center gap-3">
-            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold tracking-wide">ANDROID TESLA EKRAN</span>
-            <span id="vehicleClock" class="text-sm font-mono text-slate-300">12:00</span>
-            <span id="teslaPairedPill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              Telefon Bekleniyor
-            </span>
-          </div>
-
-          <!-- Eşleştirme Kodu Girişi -->
-          <div class="flex items-center gap-1.5">
-            <input
-              type="text"
-              id="pairCodeInput"
-              value="TR-8429"
-              maxlength="10"
-              class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-center text-sky-400 uppercase outline-none focus:border-sky-500"
-              title="Telefon ile aynı bağlama kodunu girin"
-            />
-            <button onclick="applyPairCode()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition cursor-pointer">
-              Kod Gir
-            </button>
-          </div>
-        </div>
-
-        <!-- ŞU AN ÇALAN DEV ARAÇ OYNATICISI -->
-        <div class="mt-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-4 w-full sm:w-auto">
-            <div id="nowPlayingAvatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-2xl font-black text-white shrink-0 shadow-lg">
-              📻
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span id="liveBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-400">BEKLEMEDE</span>
-                <span id="nowPlayingGenre" class="text-xs text-slate-400 truncate">Kanal seçin</span>
-              </div>
-              <h2 id="nowPlayingTitle" class="text-xl sm:text-2xl font-bold text-white truncate mt-0.5">Bir Radyo Seçin</h2>
-              <p id="playerStatusMsg" class="text-xs text-slate-400 truncate mt-0.5">iPhone Wi-Fi paylaşımı ve bağlama koduyla eşleşir.</p>
-            </div>
-          </div>
-
-          <!-- Büyük Sürüş Kontrolleri -->
-          <div class="flex items-center gap-3 shrink-0">
-            <button onclick="playPrevChannel()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition cursor-pointer" title="Önceki Kanal">
-              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-            </button>
-            <button onclick="togglePlayPause()" id="mainPlayBtn" class="w-14 h-14 rounded-2xl bg-sky-500 hover:bg-sky-400 flex items-center justify-center text-white shadow-lg shadow-sky-500/30 transition cursor-pointer" title="Oynat / Duraklat">
-              <svg id="playIcon" class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-              <svg id="pauseIcon" class="w-7 h-7 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            </button>
-            <button onclick="playNextChannel()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white transition cursor-pointer" title="Sonraki Kanal">
-              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- TESLA EKRAN BÜYÜK KANAL KARTLARI (GRID) -->
-        <div class="mt-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Eşleşmiş Araç Radyo Kanalları</h3>
-            <span id="lastSyncTimestamp" class="text-xs text-slate-500">Senkronize</span>
-          </div>
-          <div id="teslaChannelGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[320px] overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <!-- Ses Seviyesi Alt Çubuğu -->
-      <div class="mt-5 pt-3 border-t border-slate-800/80 flex items-center gap-3">
-        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-        </svg>
-        <input type="range" min="0" max="100" value="85" oninput="setVolume(this.value)" class="w-full accent-sky-500 cursor-pointer" />
-        <span id="volumeLabel" class="text-xs font-mono text-slate-400 w-10 text-right">85%</span>
-      </div>
-    </section>
-  </main>
-
-  <!-- ==================== QR KOD, ADRES GÜNCELLEME & KURULUM REHBERİ PENCERESİ (MODAL) ==================== -->
-  <div id="qrModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <h2 class="text-lg font-bold text-white">Telefona Yükle, Adres & Program Güncelle</h2>
-        <button onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5 items-center">
-        <!-- Sol: Garantili Kare Barkod Alanı -->
-        <div class="flex flex-col items-center bg-slate-950 p-5 rounded-2xl border border-slate-800">
-          <div class="bg-white p-3.5 rounded-2xl shadow-lg flex items-center justify-center min-w-[208px] min-h-[208px]">
-            <canvas id="qrCanvas" width="180" height="180" class="block"></canvas>
-            <img id="qrFallbackImg" alt="QR Kod" class="hidden w-[180px] h-[180px] block" />
-          </div>
-          <p class="text-xs text-slate-400 text-center mt-3">iPhone kameranızı açıp bu kare barkodu okutun</p>
-          <p id="activeUrlDisplay" class="text-[11px] font-mono text-sky-400/90 text-center mt-1 break-all">https://halilmerinos-sudo.github.io/AutoSync-Radyo/</p>
-          <div class="mt-3 flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-            <span class="text-xs text-slate-400">Bağlama Kodu:</span>
-            <strong id="modalPairCode" class="font-mono text-sm text-sky-400">TR-8429</strong>
-            <button onclick="generateNewPairCode()" class="text-xs bg-slate-800 hover:bg-slate-700 px-2 py-0.5 rounded text-white ml-1 cursor-pointer">Yenile</button>
-          </div>
-        </div>
-
-        <!-- Sağ: Yayın Adresi Güncelleme & Adım Adım Yol Haritası -->
-        <div class="space-y-3 text-xs sm:text-sm">
-          <!-- YAYIN ADRESİ (URL) GÜNCELLEME KUTUSU -->
-          <div class="bg-slate-950 p-3.5 rounded-2xl border border-sky-500/40">
-            <label class="block text-xs font-bold text-sky-400 mb-1.5">Yayın Adresi (GitHub / Web Linki)</label>
-            <div class="flex gap-1.5">
-              <input
-                type="url"
-                id="customBaseUrlInput"
-                value="https://halilmerinos-sudo.github.io/AutoSync-Radyo/"
-                placeholder="https://..."
-                class="flex-1 min-w-0 bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-xl px-2.5 py-2 text-xs font-mono text-white outline-none"
-              />
-              <button onclick="updateAppBaseUrl()" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 transition cursor-pointer">
-                Adresi Güncelle
-              </button>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-1.5">Adresi değiştirdiğinizde kare barkod ve eşleşme linki otomatik güncellenir.</p>
-          </div>
-
-          <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-indigo-400 mb-0.5">1. Kare Barkod → Bağlama Kodu → Wi-Fi Paylaşım</h3>
-            <p class="text-slate-300 text-xs leading-relaxed">
-              Kare barkodu okutup açtığınızda iPhone önce <strong>Bağlama Kodu</strong> ister; <strong>Kişisel Erişim Noktası (Wi-Fi Paylaşımı)</strong> ile bağlanıp araç ekranından onay verirsiniz.
-            </p>
-          </div>
-
-          <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
-            <h3 class="font-bold text-emerald-400 mb-0.5">2. Yeni Kod Yüklediğinizde Güncelleme</h3>
-            <p class="text-slate-300 text-xs leading-relaxed">
-              GitHub'da kodu güncellediğinizde üstteki yeşil <strong>"Programı Güncelle"</strong> butonuna basın; önbellek temizlenip en son sürüm açılır.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap justify-between gap-2">
-        <button onclick="forceAppUpdate()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer">
-          🔄 Programı Şimdi Güncelle (Önbelleği Yenile)
-        </button>
-        <div class="flex gap-2">
-          <button onclick="copyShareLink()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white cursor-pointer">Bağlantıyı Kopyala</button>
-          <button onclick="closeQrModal()" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-white cursor-pointer">Tamam</button>
-        </div>
-      </div>
+      <div class="oneriSira" id="aramaOneri"></div>
+      <div class="sonucListe" id="sonucListe"></div>
     </div>
   </div>
-
-  <!-- GİZLİ HTML5 SES OYNATICISI -->
-  <audio id="radioAudioPlayer" preload="none"></audio>
-
-  <script>
-    // =========================================================================
-    // 0. DİNAMİK & GÜNCELLENEBİLİR YAYIN ADRESİ (GITHUB PAGES)
-    // =========================================================================
-    const DEFAULT_APP_URL = "https://halilmerinos-sudo.github.io/AutoSync-Radyo/";
-    let appBaseUrl = localStorage.getItem("autoradio_base_url") || DEFAULT_APP_URL;
-
-    // =========================================================================
-    // 1. BULUT SENKRONİZASYON AYARLARI (FIREBASE FIRESTORE)
-    // =========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
-    };
-
-    let db = null;
-    let firestoreUnsubscribe = null;
-
-    if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId && typeof firebase !== "undefined") {
-      try {
-        firebase.initializeApp(FIREBASE_CONFIG);
-        db = firebase.firestore();
-      } catch (err) {
-        console.warn("Firebase başlatılamadı:", err);
-      }
-    }
-
-    // =========================================================================
-    // 2. TÜRKİYE (TR) RADYO KATALOĞU
-    // =========================================================================
-    const TURKEY_RADIO_CATALOG = [
-      { id: "tr-baba", name: "Baba Radyo", genre: "Arabesk / Fantezi", freq: "105.6", url: "https://babaradyo.turkhosted.com/best/babaradyo.stream/playlist.m3u8", fallbackUrl: "https://stream.radiojar.com/4ywdgup3bnzuv", color: "from-amber-600 to-red-700" },
-      { id: "tr-kralfm", name: "Kral FM", genre: "Arabesk / Damar", freq: "92.0", url: "https://ssldyg.radyotvonline.com/smil/smil:kralfm.smil/playlist.m3u8", fallbackUrl: "https://dygedge.radyotvonline.net/kralfm/playlist.m3u8", color: "from-red-600 to-rose-800" },
-      { id: "tr-kralpop", name: "Kral Pop Radyo", genre: "Türkçe Pop", freq: "94.7", url: "https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8", fallbackUrl: "", color: "from-pink-500 to-purple-700" },
-      { id: "tr-powerturk", name: "PowerTürk FM", genre: "Türkçe Pop", freq: "99.8", url: "https://live.powerapp.com.tr/powerturk/abr/playlist.m3u8", fallbackUrl: "https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio", color: "from-rose-500 to-orange-600" },
-      { id: "tr-powerfm", name: "Power FM", genre: "Yabancı Hit Pop", freq: "100.0", url: "https://listen.powerapp.com.tr/powerfm/mpeg/icecast.audio", fallbackUrl: "", color: "from-red-500 to-red-700" },
-      { id: "tr-joyturk", name: "JoyTürk", genre: "Türkçe Slow / Akustik", freq: "89.0", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURK.mp3", fallbackUrl: "", color: "from-sky-500 to-indigo-700" },
-      { id: "tr-superfm", name: "Süper FM", genre: "Türkçe Pop", freq: "90.8", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM.mp3", fallbackUrl: "", color: "from-yellow-500 to-red-600" },
-      { id: "tr-metrofm", name: "Metro FM", genre: "Yabancı Pop / Dance", freq: "97.2", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/METRO_FM.mp3", fallbackUrl: "", color: "from-blue-600 to-cyan-600" },
-      { id: "tr-fenomen", name: "Radyo Fenomen", genre: "Hit Müzik / Club", freq: "100.4", url: "https://listen.radyofenomen.com/fenomen/128/icecast.audio", fallbackUrl: "", color: "from-fuchsia-600 to-purple-800" },
-      { id: "tr-fenomenturk", name: "Radyo Fenomen Türk", genre: "Türkçe Pop", freq: "Web", url: "https://listen.radyofenomen.com/fenomenturk/128/icecast.audio", fallbackUrl: "", color: "from-violet-600 to-indigo-800" },
-      { id: "tr-slowturk", name: "Slow Türk", genre: "Türkçe Slow", freq: "95.3", url: "https://radyo.duhnet.tv/slowturk", fallbackUrl: "", color: "from-cyan-600 to-blue-800" },
-      { id: "tr-showradyo", name: "Show Radyo", genre: "Türkçe Pop", freq: "89.8", url: "https://windows.showradyo.com.tr/;", fallbackUrl: "", color: "from-red-600 to-amber-600" },
-      { id: "tr-radyod", name: "Radyo D", genre: "Türkçe Pop", freq: "104.0", url: "https://radyo.duhnet.tv/radyod", fallbackUrl: "", color: "from-blue-500 to-indigo-700" },
-      { id: "tr-alemfm", name: "Alem FM", genre: "Türkçe Pop / Eğlence", freq: "89.2", url: "https://turkmedya.radyotvonline.com/turkmedya/alemfm.stream/playlist.m3u8", fallbackUrl: "", color: "from-orange-500 to-red-600" },
-      { id: "tr-bestfm", name: "Best FM", genre: "Türkçe Pop / Talk", freq: "98.4", url: "https://bestfm.turkhosted.com/best/bestfm.stream/playlist.m3u8", fallbackUrl: "", color: "from-emerald-500 to-teal-700" },
-      { id: "tr-viva", name: "Radyo Viva", genre: "Türkçe Pop / Nostalji", freq: "90.0", url: "https://radyoviva.turkhosted.com/best/radyoviva.stream/playlist.m3u8", fallbackUrl: "", color: "from-amber-500 to-orange-700" },
-      { id: "tr-seymen", name: "Radyo Seymen", genre: "Oyun Havası / Halk", freq: "107.0", url: "https://yayin.radyoseymen.com.tr:1070/stream", fallbackUrl: "", color: "from-lime-600 to-emerald-800" },
-      { id: "tr-trtfm", name: "TRT FM", genre: "Türkçe Pop / Karma", freq: "91.4", url: "https://trt.radyotvonline.net/trtfm", fallbackUrl: "https://radio-trtfm.live.trt.com.tr/master.m3u8", color: "from-red-600 to-slate-800" },
-      { id: "tr-trtturku", name: "TRT Türkü", genre: "Türk Halk Müziği", freq: "98.6", url: "https://radio-trtturku.live.trt.com.tr/master.m3u8", fallbackUrl: "", color: "from-amber-700 to-stone-800" },
-      { id: "tr-trtnagme", name: "TRT Nağme", genre: "Türk Sanat Müziği", freq: "101.6", url: "https://radio-trtnagme.live.trt.com.tr/master.m3u8", fallbackUrl: "", color: "from-purple-700 to-slate-900" },
-      { id: "tr-trthaber", name: "TRT Haber Radyo", genre: "Haber / Güncel", freq: "95.6", url: "https://radio-trthaber.live.trt.com.tr/master.m3u8", fallbackUrl: "", color: "from-red-700 to-red-950" },
-      { id: "tr-ntvradyo", name: "NTV Radyo", genre: "Haber / Belgesel", freq: "102.8", url: "https://ssldyg.radyotvonline.com/smil/smil:ntvradyo.smil/playlist.m3u8", fallbackUrl: "", color: "from-slate-600 to-slate-900" },
-      { id: "tr-cnnturk", name: "CNN Türk Radyo", genre: "Haber", freq: "92.5", url: "https://radyo.duhnet.tv/cnnturk", fallbackUrl: "", color: "from-red-600 to-zinc-900" },
-      { id: "tr-kafaradyo", name: "Kafa Radyo", genre: "Kültür / Türkçe Müzik", freq: "89.6", url: "https://moondigitaledge.radyotvonline.net/kafaradyo/playlist.m3u8", fallbackUrl: "", color: "from-yellow-500 to-amber-700" },
-      { id: "tr-palfm", name: "Pal FM", genre: "Türkçe Pop", freq: "99.2", url: "https://shoutcast.radyogrup.com:1010/;", fallbackUrl: "", color: "from-teal-500 to-cyan-800" },
-      { id: "tr-palnostalji", name: "Pal Nostalji", genre: "80'ler & 90'lar Türkçe", freq: "99.0", url: "https://shoutcast.radyogrup.com:1020/;", fallbackUrl: "", color: "from-orange-600 to-amber-900" },
-      { id: "tr-number1turk", name: "Number1 Türk FM", genre: "Türkçe Pop", freq: "98.6", url: "https://n10101m.mediatriple.net/numberoneturk", fallbackUrl: "", color: "from-blue-600 to-indigo-900" },
-      { id: "tr-virgin", name: "Virgin Radio Türkiye", genre: "Yabancı Hit", freq: "106.2", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO_TR.mp3", fallbackUrl: "", color: "from-rose-600 to-red-900" },
-      { id: "tr-radyo7", name: "Radyo 7", genre: "Türkü / Özgün / Nostalji", freq: "104.6", url: "https://radyo7.radyotvonline.net/radyo7", fallbackUrl: "", color: "from-emerald-600 to-green-900" },
-      { id: "tr-eksen", name: "Radyo Eksen", genre: "Rock / Alternatif", freq: "96.2", url: "https://ssldyg.radyotvonline.com/smil/smil:radyoeksen.smil/playlist.m3u8", fallbackUrl: "", color: "from-zinc-700 to-neutral-950" }
-    ];
-
-    // =========================================================================
-    // 3. UYGULAMA DURUMU & BAĞLAMA KODU + Wİ-Fİ PAYLAŞIM AKIŞI
-    // =========================================================================
-    const urlParams = new URLSearchParams(window.location.search);
-    let pairCode = (urlParams.get("code") || localStorage.getItem("autoradio_pair_code") || "TR-8429").toUpperCase();
-    let favorites = [];
-    let currentChannelId = null;
-    let isPlaying = false;
-    let apiSearchResults = [];
-    let searchDebounceTimer = null;
-
-    let connectionStatus = localStorage.getItem(`autoradio_conn_${pairCode}`) || "idle";
-
-    const audioEl = document.getElementById("radioAudioPlayer");
-    const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("autoradio_sync_bus") : null;
-
-    function getStorageKey() {
-      return `autoradio_favorites_${pairCode}`;
-    }
-
-    function detectDeviceName() {
-      const ua = navigator.userAgent || "";
-      if (/iPhone/i.test(ua)) return "iPhone (Wi-Fi Paylaşım)";
-      if (/iPad/i.test(ua)) return "iPad (Wi-Fi Paylaşım)";
-      return "iPhone • Mobil Uygulama";
-    }
-
-    function updateHotspotStatus() {
-      const checked = document.getElementById("hotspotConfirmedCheck").checked;
-      const lbl = document.getElementById("hotspotStatusLabel");
-      lbl.textContent = checked ? "Aktif" : "Kapalı";
-      lbl.className = checked ? "text-[11px] text-emerald-400 font-semibold" : "text-[11px] text-amber-400 font-semibold";
-    }
-
-    function showPhoneGateScreen() {
-      document.getElementById("gatePairCodeInput").value = pairCode;
-      document.getElementById("phonePairGateScreen").classList.remove("hidden");
-      document.getElementById("phoneRemoteMainScreen").classList.add("hidden");
-    }
-
-    function showPhoneRemoteScreen() {
-      document.getElementById("phonePairGateScreen").classList.add("hidden");
-      document.getElementById("phoneRemoteMainScreen").classList.remove("hidden");
-    }
-
-    function reopenPairGate() {
-      showPhoneGateScreen();
-    }
-
-    function skipGateToRemote() {
-      showPhoneRemoteScreen();
-    }
-
-    // Telefonda bağlama kodunu onaylayıp Wi-Fi Paylaşım ile araca bağlantı isteği gönder
-    async function submitPairCodeAndConnect() {
-      const entered = document.getElementById("gatePairCodeInput").value.trim().toUpperCase();
-      if (!entered) {
-        alert("Lütfen araç ekranındaki bağlama kodunu girin.");
-        return;
-      }
-
-      const hotspotOn = document.getElementById("hotspotConfirmedCheck").checked;
-      if (!hotspotOn) {
-        alert("Lütfen önce iPhone'da Kişisel Erişim Noktası (Wi-Fi Paylaşımı) seçeneğini aktif edin.");
-        return;
-      }
-
-      pairCode = entered;
-      localStorage.setItem("autoradio_pair_code", pairCode);
-      updatePairCodeUI();
-      loadInitialFavorites();
-      subscribeToCloudRoom();
-
-      showPhoneRemoteScreen();
-      await sendConnectionRequest();
-    }
-
-    // PROGRAMI GÜNCELLE (Önbelleği temizleyip en son sürümü GitHub'dan çeker)
-    async function forceAppUpdate() {
-      const icon = document.getElementById("updateSpinIcon");
-      if (icon) icon.classList.add("animate-spin");
-
-      try {
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map((key) => caches.delete(key)));
-        }
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.unregister()));
-        }
-      } catch (e) {
-        console.warn("Önbellek temizleme uyarısı:", e);
-      }
-
-      const cleanBase = appBaseUrl.endsWith("/") ? appBaseUrl : appBaseUrl + "/";
-      const freshUrl = `${cleanBase}?code=${encodeURIComponent(pairCode)}&v=${Date.now()}`;
-      window.location.replace(freshUrl);
-    }
-
-    // YAYIN ADRESİNİ GÜNCELLE BUTONU
-    function updateAppBaseUrl() {
-      const inputEl = document.getElementById("customBaseUrlInput");
-      let val = inputEl.value.trim();
-      if (!val) {
-        alert("Lütfen geçerli bir web adresi girin.");
-        return;
-      }
-      if (!/^https?:\/\//i.test(val)) {
-        val = "https://" + val;
-      }
-      if (!val.endsWith("/")) {
-        val += "/";
-      }
-
-      appBaseUrl = val;
-      localStorage.setItem("autoradio_base_url", appBaseUrl);
-      inputEl.value = appBaseUrl;
-      document.getElementById("activeUrlDisplay").textContent = appBaseUrl;
-      renderQrCode();
-      alert("Yayın adresi güncellendi!\nYeni Adres: " + appBaseUrl);
-    }
-
-    async function sendConnectionRequest() {
-      connectionStatus = "pending";
-      localStorage.setItem(`autoradio_conn_${pairCode}`, "pending");
-      updateConnectionUI();
-
-      const payload = {
-        type: "CONNECTION_REQUEST",
-        pairCode,
-        deviceName: detectDeviceName(),
-        requestedAt: Date.now()
-      };
-
-      if (syncChannel) {
-        syncChannel.postMessage(payload);
-      }
-
-      if (db) {
-        try {
-          await db.collection("autoradio_rooms").doc(pairCode).set({
-            connectionRequest: {
-              status: "pending",
-              deviceName: payload.deviceName,
-              requestedAt: payload.requestedAt
-            }
-          }, { merge: true });
-        } catch (e) {
-          console.error("Bağlantı isteği buluta yazılamadı:", e);
-        }
-      }
-
-      showIncomingRequestOnTesla(payload.deviceName);
-    }
-
-    function showIncomingRequestOnTesla(deviceName) {
-      document.getElementById("incomingDeviceName").textContent = `${deviceName} Bağlanmak İstiyor`;
-      document.getElementById("incomingPairCodeText").textContent = pairCode;
-      document.getElementById("teslaIncomingRequestCard").classList.remove("hidden");
-    }
-
-    async function approveConnectionRequest() {
-      document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-      connectionStatus = "connected";
-      localStorage.setItem(`autoradio_conn_${pairCode}`, "connected");
-      updateConnectionUI();
-      await saveFavorites(true);
-
-      if (syncChannel) {
-        syncChannel.postMessage({ type: "CONNECTION_APPROVED", pairCode, favorites });
-      }
-
-      if (db) {
-        try {
-          await db.collection("autoradio_rooms").doc(pairCode).set({
-            connectionRequest: {
-              status: "connected",
-              approvedAt: Date.now()
-            },
-            favorites
-          }, { merge: true });
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-
-    async function rejectConnectionRequest() {
-      document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-      connectionStatus = "rejected";
-      localStorage.setItem(`autoradio_conn_${pairCode}`, "rejected");
-      updateConnectionUI();
-
-      if (syncChannel) {
-        syncChannel.postMessage({ type: "CONNECTION_REJECTED", pairCode });
-      }
-
-      if (db) {
-        try {
-          await db.collection("autoradio_rooms").doc(pairCode).set({
-            connectionRequest: {
-              status: "rejected",
-              rejectedAt: Date.now()
-            }
-          }, { merge: true });
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-
-    function updateConnectionUI() {
-      const statusDot = document.getElementById("statusDot");
-      const statusLabel = document.getElementById("connectionStateLabel");
-      const iphoneTitle = document.getElementById("iphoneConnTitle");
-      const iphoneSub = document.getElementById("iphoneConnSub");
-      const btnReq = document.getElementById("btnSendConnectReq");
-      const teslaPill = document.getElementById("teslaPairedPill");
-
-      if (connectionStatus === "connected") {
-        statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
-        statusLabel.textContent = "iPhone ↔ Tesla Ekran Bağlı (Wi-Fi Paylaşım)";
-        statusLabel.className = "text-emerald-400 font-medium";
-
-        iphoneTitle.textContent = "✓ Tesla Ekran ile Eşleşti";
-        iphoneSub.textContent = "Wi-Fi paylaşımı üzerinden kanallar aktarılıyor";
-        btnReq.textContent = "Bağlı";
-        btnReq.className = "px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold shrink-0 cursor-pointer";
-
-        teslaPill.textContent = "✓ iPhone Bağlı";
-        teslaPill.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-      } else if (connectionStatus === "pending") {
-        statusDot.className = "w-2 h-2 rounded-full bg-sky-400 animate-ping";
-        statusLabel.textContent = "Araç ekranından onay bekleniyor...";
-        statusLabel.className = "text-sky-400 font-medium";
-
-        iphoneTitle.textContent = "Araç Onayı Bekleniyor...";
-        iphoneSub.textContent = "Tesla ekrandaki 'Onayla ve Bağla' butonuna basın";
-        btnReq.textContent = "Tekrar İste";
-        btnReq.className = "px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0 cursor-pointer";
-
-        teslaPill.textContent = "Bağlantı İsteği Var!";
-        teslaPill.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse";
-      } else if (connectionStatus === "rejected") {
-        statusDot.className = "w-2 h-2 rounded-full bg-red-400";
-        statusLabel.textContent = "Bağlantı isteği reddedildi";
-        statusLabel.className = "text-red-400";
-
-        iphoneTitle.textContent = "Bağlantı Reddedildi";
-        iphoneSub.textContent = "Tekrar istek göndermek için dokunun";
-        btnReq.textContent = "Tekrar Bağlan";
-        btnReq.className = "px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 cursor-pointer";
-
-        teslaPill.textContent = "Bağlı Değil";
-        teslaPill.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400";
-      } else {
-        statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
-        statusLabel.textContent = "Bağlantı bekleniyor";
-        statusLabel.className = "text-slate-400";
-
-        iphoneTitle.textContent = "Wi-Fi Paylaşım Bağlantısı Hazır";
-        iphoneSub.textContent = "Tesla ekrana eşleşme isteği gönderin";
-        btnReq.textContent = "Araca Bağlan";
-        btnReq.className = "px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold shrink-0 transition cursor-pointer shadow-md shadow-sky-500/20";
-
-        teslaPill.textContent = "Telefon Bekleniyor";
-        teslaPill.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
-      }
-    }
-
-    function loadInitialFavorites() {
-      const saved = localStorage.getItem(getStorageKey());
-      if (saved) {
-        try {
-          favorites = JSON.parse(saved);
-        } catch {
-          favorites = [];
-        }
-      } else {
-        favorites = [
-          TURKEY_RADIO_CATALOG[0],
-          TURKEY_RADIO_CATALOG[1],
-          TURKEY_RADIO_CATALOG[3],
-          TURKEY_RADIO_CATALOG[5]
-        ];
-        saveFavorites(false);
-      }
-      renderAll();
-    }
-
-    async function saveFavorites(pushToCloud = true) {
-      localStorage.setItem(getStorageKey(), JSON.stringify(favorites));
-      updateTimestamp();
-
-      if (syncChannel) {
-        syncChannel.postMessage({ type: "SYNC_FAVORITES", pairCode, favorites });
-      }
-
-      if (pushToCloud && db) {
-        try {
-          await db.collection("autoradio_rooms").doc(pairCode).set({
-            favorites: favorites,
-            updatedAt: Date.now()
-          }, { merge: true });
-        } catch (err) {
-          console.error("Bulut yazma hatası:", err);
-        }
-      }
-    }
-
-    function subscribeToCloudRoom() {
-      if (firestoreUnsubscribe) {
-        firestoreUnsubscribe();
-        firestoreUnsubscribe = null;
-      }
-      if (!db) return;
-
-      firestoreUnsubscribe = db.collection("autoradio_rooms").doc(pairCode).onSnapshot((doc) => {
-        if (!doc.exists) return;
-        const data = doc.data();
-
-        if (data.connectionRequest) {
-          const req = data.connectionRequest;
-          if (req.status === "pending") {
-            connectionStatus = "pending";
-            updateConnectionUI();
-            showIncomingRequestOnTesla(req.deviceName || "iPhone");
-          } else if (req.status === "connected") {
-            connectionStatus = "connected";
-            document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-            updateConnectionUI();
-          } else if (req.status === "rejected") {
-            connectionStatus = "rejected";
-            document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-            updateConnectionUI();
-          }
-        }
-
-        if (Array.isArray(data.favorites)) {
-          favorites = data.favorites;
-          localStorage.setItem(getStorageKey(), JSON.stringify(favorites));
-          updateTimestamp();
-          renderAll();
-        }
-      });
-    }
-
-    if (syncChannel) {
-      syncChannel.onmessage = (event) => {
-        const msg = event.data;
-        if (!msg || msg.pairCode !== pairCode) return;
-
-        if (msg.type === "CONNECTION_REQUEST") {
-          connectionStatus = "pending";
-          updateConnectionUI();
-          showIncomingRequestOnTesla(msg.deviceName || "iPhone");
-        } else if (msg.type === "CONNECTION_APPROVED") {
-          connectionStatus = "connected";
-          document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-          if (Array.isArray(msg.favorites)) favorites = msg.favorites;
-          updateConnectionUI();
-          renderAll();
-        } else if (msg.type === "CONNECTION_REJECTED") {
-          connectionStatus = "rejected";
-          document.getElementById("teslaIncomingRequestCard").classList.add("hidden");
-          updateConnectionUI();
-        } else if (msg.type === "SYNC_FAVORITES") {
-          favorites = msg.favorites;
-          localStorage.setItem(getStorageKey(), JSON.stringify(favorites));
-          updateTimestamp();
-          renderAll();
-        }
-      };
-    }
-
-    // =========================================================================
-    // 4. TÜRKÇE KARAKTER DUYARSIZ ANLIK ARAMA (SADECE TÜRKİYE)
-    // =========================================================================
-    function normalizeTr(str) {
-      return (str || "")
-        .toLocaleLowerCase("tr-TR")
-        .replace(/ı/g, "i")
-        .replace(/İ/g, "i")
-        .replace(/ğ/g, "g")
-        .replace(/ü/g, "u")
-        .replace(/ş/g, "s")
-        .replace(/ö/g, "o")
-        .replace(/ç/g, "c")
-        .trim();
-    }
-
-    function handleLiveSearch(rawQuery) {
-      const clearBtn = document.getElementById("clearSearchBtn");
-      clearBtn.classList.toggle("hidden", !rawQuery);
-      renderSearchResults(rawQuery);
-
-      clearTimeout(searchDebounceTimer);
-      const q = rawQuery.trim();
-      if (q.length >= 2) {
-        searchDebounceTimer = setTimeout(() => fetchLiveTurkeyRadios(q), 350);
-      } else {
-        apiSearchResults = [];
-      }
-    }
-
-    async function fetchLiveTurkeyRadios(query) {
-      const spinner = document.getElementById("apiLoadingSpinner");
-      spinner.classList.remove("hidden");
-      try {
-        const endpoint = `https://de1.api.radio-browser.info/json/stations/search?name=${encodeURIComponent(query)}&countrycode=TR&limit=20&hidebroken=true&order=clickcount&reverse=true`;
-        const res = await fetch(endpoint);
-        const data = await res.json();
-
-        apiSearchResults = data
-          .filter((st) => st.countrycode === "TR" && (st.url_resolved || st.url))
-          .map((st) => ({
-            id: "api-" + st.stationuuid,
-            name: st.name.trim(),
-            genre: st.tags ? st.tags.split(",").slice(0, 2).join(" / ") : "Türkiye Radyo",
-            freq: "Canlı TR",
-            url: st.url_resolved || st.url,
-            fallbackUrl: st.url || "",
-            color: "from-sky-600 to-indigo-800"
-          }));
-
-        renderSearchResults(document.getElementById("searchInput").value);
-      } catch (e) {
-        console.warn("Canlı API araması şu an erişilemiyor.");
-      } finally {
-        spinner.classList.add("hidden");
-      }
-    }
-
-    function clearSearch() {
-      const input = document.getElementById("searchInput");
-      input.value = "";
-      apiSearchResults = [];
-      document.getElementById("clearSearchBtn").classList.add("hidden");
-      renderSearchResults("");
-      input.focus();
-    }
-
-    function renderSearchResults(rawQuery = "") {
-      const container = document.getElementById("searchResultsList");
-      const infoLabel = document.getElementById("searchInfoLabel");
-      const normQ = normalizeTr(rawQuery);
-
-      let matchedLocal = TURKEY_RADIO_CATALOG.filter((ch) => {
-        if (!normQ) return true;
-        return normalizeTr(ch.name).includes(normQ) || normalizeTr(ch.genre).includes(normQ);
-      });
-
-      const existingNames = new Set(matchedLocal.map((c) => normalizeTr(c.name)));
-      const merged = [...matchedLocal];
-      for (const item of apiSearchResults) {
-        if (!existingNames.has(normalizeTr(item.name))) {
-          merged.push(item);
-          existingNames.add(normalizeTr(item.name));
-        }
-      }
-
-      infoLabel.textContent = normQ
-        ? `🇹🇷 "${rawQuery}" için ${merged.length} Türkiye radyosu bulundu`
-        : `🇹🇷 Popüler Türkiye Radyoları (${merged.length} kanal)`;
-
-      if (merged.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-8 px-4 bg-slate-950/60 rounded-2xl border border-slate-800">
-            <p class="text-sm text-slate-300 font-medium">"${escapeHtml(rawQuery)}" ile eşleşen Türkiye radyosu bulunamadı.</p>
-            <p class="text-xs text-slate-500 mt-1">İsterseniz "+ Özel URL" sekmesinden yayın linkini kendiniz ekleyebilirsiniz.</p>
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = merged.map((ch) => {
-        const isAdded = favorites.some((f) => f.id === ch.id || normalizeTr(f.name) === normalizeTr(ch.name));
-        return `
-          <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-slate-950/90 border border-slate-800/90 hover:border-slate-700 transition">
-            <div class="flex items-center gap-3 min-w-0 cursor-pointer flex-1" onclick='playChannelObj(${JSON.stringify(ch).replace(/'/g, "&#39;")})'>
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${ch.color || 'from-sky-500 to-indigo-600'} flex items-center justify-center font-bold text-white text-sm shrink-0">
-                ${escapeHtml(ch.name.substring(0, 2).toUpperCase())}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <h4 class="text-sm font-semibold text-white truncate">${escapeHtml(ch.name)}</h4>
-                  <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 shrink-0">${escapeHtml(ch.freq || 'TR')}</span>
-                </div>
-                <p class="text-xs text-slate-400 truncate">${escapeHtml(ch.genre || 'Türkiye Radyo')}</p>
-              </div>
-            </div>
-
-            <button
-              onclick='toggleFavorite(${JSON.stringify(ch).replace(/'/g, "&#39;")})'
-              class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${
-                isAdded
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                  : "bg-sky-500 hover:bg-sky-400 text-white"
-              }">
-              ${isAdded ? "✓ Eklendi" : "+ Ekle"}
-            </button>
-          </div>
-        `;
-      }).join("");
-    }
-
-    // =========================================================================
-    // 5. KANAL EKLEME, SİLME, SIRALAMA & OYNATMA
-    // =========================================================================
-    function toggleFavorite(channel) {
-      const idx = favorites.findIndex((f) => f.id === channel.id || normalizeTr(f.name) === normalizeTr(channel.name));
-      if (idx > -1) {
-        favorites.splice(idx, 1);
-      } else {
-        favorites.push(channel);
-      }
-      saveFavorites(true);
-      renderAll();
-    }
-
-    function removeFavoriteById(id) {
-      favorites = favorites.filter((f) => f.id !== id);
-      saveFavorites(true);
-      renderAll();
-    }
-
-    function moveFavorite(index, direction) {
-      const targetIndex = index + direction;
-      if (targetIndex < 0 || targetIndex >= favorites.length) return;
-      const temp = favorites[index];
-      favorites[index] = favorites[targetIndex];
-      favorites[targetIndex] = temp;
-      saveFavorites(true);
-      renderAll();
-    }
-
-    function addCustomChannel() {
-      const name = document.getElementById("customName").value.trim();
-      const genre = document.getElementById("customGenre").value.trim() || "Özel Türkiye Radyo";
-      const url = document.getElementById("customUrl").value.trim();
-
-      if (!name || !url) {
-        alert("Lütfen kanal adı ve yayın akış (stream) linkini girin.");
-        return;
-      }
-
-      const newCh = {
-        id: "custom-" + Date.now(),
-        name,
-        genre,
-        freq: "Özel",
-        url,
-        fallbackUrl: "",
-        color: "from-emerald-500 to-teal-700"
-      };
-
-      favorites.unshift(newCh);
-      saveFavorites(true);
-      renderAll();
-
-      document.getElementById("customName").value = "";
-      document.getElementById("customGenre").value = "";
-      document.getElementById("customUrl").value = "";
-      switchIphoneTab("favorites");
-    }
-
-    function resetDefaultChannels() {
-      favorites = [
-        TURKEY_RADIO_CATALOG[0],
-        TURKEY_RADIO_CATALOG[1],
-        TURKEY_RADIO_CATALOG[3],
-        TURKEY_RADIO_CATALOG[5]
-      ];
-      saveFavorites(true);
-      renderAll();
-    }
-
-    function playChannelById(id) {
-      const ch = favorites.find((c) => c.id === id) || TURKEY_RADIO_CATALOG.find((c) => c.id === id);
-      if (ch) playChannelObj(ch);
-    }
-
-    function playChannelObj(ch) {
-      currentChannelId = ch.id;
-      document.getElementById("nowPlayingTitle").textContent = ch.name;
-      document.getElementById("nowPlayingGenre").textContent = `${ch.genre} • ${ch.freq || "TR"}`;
-      document.getElementById("nowPlayingAvatar").textContent = ch.name.substring(0, 2).toUpperCase();
-      document.getElementById("playerStatusMsg").textContent = "Yayın bağlanıyor...";
-
-      audioEl.src = ch.url;
-      audioEl.play()
-        .then(() => {
-          isPlaying = true;
-          updatePlayerUI();
-          document.getElementById("playerStatusMsg").textContent = "Canlı yayın çalıyor • Eşleşmiş Mod";
-        })
-        .catch(() => {
-          if (ch.fallbackUrl) {
-            audioEl.src = ch.fallbackUrl;
-            audioEl.play().then(() => {
-              isPlaying = true;
-              updatePlayerUI();
-              document.getElementById("playerStatusMsg").textContent = "Yedek yayından çalıyor";
-            }).catch(() => {
-              isPlaying = false;
-              updatePlayerUI();
-              document.getElementById("playerStatusMsg").textContent = "Tarayıcı bu akış formatını (HLS/CORS) doğrudan açamadı.";
-            });
-          } else {
-            isPlaying = false;
-            updatePlayerUI();
-            document.getElementById("playerStatusMsg").textContent = "Yayın akışı şu an yanıt vermiyor.";
-          }
-        });
-
-      renderAll();
-    }
-
-    function togglePlayPause() {
-      if (!currentChannelId && favorites.length > 0) {
-        playChannelObj(favorites[0]);
-        return;
-      }
-      if (!audioEl.src) return;
-
-      if (audioEl.paused) {
-        audioEl.play().then(() => {
-          isPlaying = true;
-          updatePlayerUI();
-        });
-      } else {
-        audioEl.pause();
-        isPlaying = false;
-        updatePlayerUI();
-      }
-    }
-
-    function playNextChannel() {
-      if (favorites.length === 0) return;
-      const idx = favorites.findIndex((c) => c.id === currentChannelId);
-      const next = favorites[(idx + 1) % favorites.length];
-      playChannelObj(next);
-    }
-
-    function playPrevChannel() {
-      if (favorites.length === 0) return;
-      const idx = favorites.findIndex((c) => c.id === currentChannelId);
-      const prev = favorites[(idx - 1 + favorites.length) % favorites.length];
-      playChannelObj(prev);
-    }
-
-    function setVolume(val) {
-      audioEl.volume = val / 100;
-      document.getElementById("volumeLabel").textContent = val + "%";
-    }
-
-    function updatePlayerUI() {
-      document.getElementById("playIcon").classList.toggle("hidden", isPlaying);
-      document.getElementById("pauseIcon").classList.toggle("hidden", !isPlaying);
-      const badge = document.getElementById("liveBadge");
-      if (isPlaying) {
-        badge.textContent = "● CANLI YAYIN";
-        badge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40";
-      } else {
-        badge.textContent = "DURAKLATILDI";
-        badge.className = "text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-400";
-      }
-    }
-
-    // =========================================================================
-    // 6. EKRANLARI ÇİZME (RENDER)
-    // =========================================================================
-    function renderAll() {
-      document.getElementById("favCountBadge").textContent = favorites.length;
-      renderSearchResults(document.getElementById("searchInput").value);
-      renderIphoneFavorites();
-      renderTeslaGrid();
-    }
-
-    function renderIphoneFavorites() {
-      const container = document.getElementById("iphoneFavoritesList");
-      if (favorites.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">Henüz kanal eklenmedi. "Kanal Ara (TR)" sekmesinden radyo ekleyin.</div>`;
-        return;
-      }
-
-      container.innerHTML = favorites.map((ch, idx) => `
-        <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-950 border ${currentChannelId === ch.id ? 'border-sky-500' : 'border-slate-800'}">
-          <div class="flex items-center gap-2.5 min-w-0 cursor-pointer flex-1" onclick="playChannelById('${ch.id}')">
-            <span class="text-xs font-mono text-slate-500 w-4">${idx + 1}</span>
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${ch.color || 'from-sky-500 to-indigo-600'} flex items-center justify-center font-bold text-xs text-white shrink-0">
-              ${escapeHtml(ch.name.substring(0, 2).toUpperCase())}
-            </div>
-            <div class="min-w-0">
-              <h4 class="text-sm font-semibold text-white truncate">${escapeHtml(ch.name)}</h4>
-              <p class="text-[11px] text-slate-400 truncate">${escapeHtml(ch.genre)}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="moveFavorite(${idx}, -1)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs cursor-pointer" title="Yukarı Taşı">↑</button>
-            <button onclick="moveFavorite(${idx}, 1)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs cursor-pointer" title="Aşağı Taşı">↓</button>
-            <button onclick="removeFavoriteById('${ch.id}')" class="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 text-xs font-bold cursor-pointer" title="Sil">✕</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderTeslaGrid() {
-      const grid = document.getElementById("teslaChannelGrid");
-      if (favorites.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full text-center py-12 bg-slate-900/50 rounded-2xl border border-dashed border-slate-800">
-            <p class="text-sm text-slate-400">Araç ekranında henüz kanal yok.</p>
-            <p class="text-xs text-slate-500 mt-1">iPhone'dan radyo eklediğinizde burada büyük kartlar halinde belirir.</p>
-          </div>`;
-        return;
-      }
-
-      grid.innerHTML = favorites.map((ch) => {
-        const active = currentChannelId === ch.id;
-        return `
-          <div
-            onclick="playChannelById('${ch.id}')"
-            class="relative group p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between min-h-[108px] ${
-              active
-                ? "bg-gradient-to-br from-sky-500/20 to-indigo-600/20 border-sky-400 shadow-lg shadow-sky-500/10"
-                : "bg-slate-900/90 hover:bg-slate-800/90 border-slate-800"
-            }">
-            <button
-              onclick="event.stopPropagation(); removeFavoriteById('${ch.id}')"
-              class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-slate-950/80 hover:bg-red-600 text-slate-400 hover:text-white text-xs flex items-center justify-center transition cursor-pointer"
-              title="Kanalı Sil">
-              ✕
-            </button>
-
-            <div class="flex items-center gap-2.5 pr-6">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${ch.color || 'from-sky-500 to-indigo-600'} flex items-center justify-center font-bold text-white text-sm shrink-0">
-                ${escapeHtml(ch.name.substring(0, 2).toUpperCase())}
-              </div>
-              <span class="text-[11px] font-mono text-slate-400">${escapeHtml(ch.freq || 'TR')}</span>
-            </div>
-
-            <div class="mt-3 flex items-end justify-between gap-2">
-              <div class="min-w-0">
-                <h4 class="font-bold text-sm sm:text-base text-white truncate">${escapeHtml(ch.name)}</h4>
-                <p class="text-[11px] text-slate-400 truncate">${escapeHtml(ch.genre)}</p>
-              </div>
-              ${active && isPlaying ? `
-                <div class="flex items-end gap-0.5 h-4 shrink-0">
-                  <span class="w-1 bg-sky-400 rounded-full eq-bar"></span>
-                  <span class="w-1 bg-sky-400 rounded-full eq-bar"></span>
-                  <span class="w-1 bg-sky-400 rounded-full eq-bar"></span>
-                  <span class="w-1 bg-sky-400 rounded-full eq-bar"></span>
-                </div>
-              ` : ""}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    // =========================================================================
-    // 7. SEKMELER, GÖRÜNÜM MODU & GARANTİLİ KARE BARKOD (QR) ÜRETİCİSİ
-    // =========================================================================
-    function switchIphoneTab(tab) {
-      ["search", "favorites", "custom"].forEach((t) => {
-        document.getElementById("view" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1));
-        btn.className = t === tab
-          ? "py-2 rounded-lg bg-sky-500 text-white transition cursor-pointer"
-          : "py-2 rounded-lg text-slate-400 hover:text-white transition cursor-pointer";
-      });
-    }
-
-    function setViewMode(mode) {
-      const iphone = document.getElementById("iphonePanel");
-      const tesla = document.getElementById("teslaPanel");
-
-      ["split", "iphone", "tesla"].forEach((m) => {
-        const btn = document.getElementById("btnMode" + m.charAt(0).toUpperCase() + m.slice(1));
-        btn.className = m === mode
-          ? "px-3 py-1.5 rounded-lg bg-sky-500 text-white transition cursor-pointer"
-          : "px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer";
-      });
-
-      if (mode === "split") {
-        iphone.classList.remove("hidden", "lg:col-span-12", "max-w-xl", "mx-auto", "w-full");
-        iphone.classList.add("lg:col-span-5");
-        tesla.classList.remove("hidden", "lg:col-span-12");
-        tesla.classList.add("lg:col-span-7");
-      } else if (mode === "iphone") {
-        iphone.classList.remove("hidden", "lg:col-span-5");
-        iphone.classList.add("lg:col-span-12", "max-w-xl", "mx-auto", "w-full");
-        tesla.classList.add("hidden");
-      } else if (mode === "tesla") {
-        tesla.classList.remove("hidden", "lg:col-span-7");
-        tesla.classList.add("lg:col-span-12");
-        iphone.classList.add("hidden");
-      }
-    }
-
-    function updatePairCodeUI() {
-      document.getElementById("headerPairCode").textContent = pairCode;
-      document.getElementById("iphonePairBadge").textContent = "KOD: " + pairCode;
-      document.getElementById("pairCodeInput").value = pairCode;
-      document.getElementById("modalPairCode").textContent = pairCode;
-      document.getElementById("gatePairCodeInput").value = pairCode;
-    }
-
-    function applyPairCode() {
-      const val = document.getElementById("pairCodeInput").value.trim().toUpperCase();
-      if (!val) return;
-      pairCode = val;
-      localStorage.setItem("autoradio_pair_code", pairCode);
-      updatePairCodeUI();
-      loadInitialFavorites();
-      subscribeToCloudRoom();
-    }
-
-    function generateNewPairCode() {
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      pairCode = "TR-" + rand;
-      localStorage.setItem("autoradio_pair_code", pairCode);
-      updatePairCodeUI();
-      saveFavorites(true);
-      subscribeToCloudRoom();
-      renderQrCode();
-    }
-
-    function getShareableUrl() {
-      const cleanBase = appBaseUrl.endsWith("/") ? appBaseUrl : appBaseUrl + "/";
-      return `${cleanBase}?pair_mode=1&code=${encodeURIComponent(pairCode)}`;
-    }
-
-    function renderQrCode() {
-      const targetUrl = getShareableUrl();
-      const canvas = document.getElementById("qrCanvas");
-      const fallbackImg = document.getElementById("qrFallbackImg");
-
-      if (typeof QRious !== "undefined") {
-        try {
-          new QRious({
-            element: canvas,
-            value: targetUrl,
-            size: 180,
-            level: "M",
-            background: "#ffffff",
-            foreground: "#090d16"
-          });
-          canvas.classList.remove("hidden");
-          fallbackImg.classList.add("hidden");
-          return;
-        } catch (e) {
-          console.warn("QRious canvas hatası, yedek QR görseline geçiliyor:", e);
-        }
-      }
-
-      canvas.classList.add("hidden");
-      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(targetUrl)}`;
-      fallbackImg.classList.remove("hidden");
-    }
-
-    function openQrModal() {
-      document.getElementById("customBaseUrlInput").value = appBaseUrl;
-      document.getElementById("activeUrlDisplay").textContent = appBaseUrl;
-      document.getElementById("qrModal").classList.remove("hidden");
-      renderQrCode();
-    }
-
-    function closeQrModal() {
-      document.getElementById("qrModal").classList.add("hidden");
-    }
-
-    function copyShareLink() {
-      navigator.clipboard.writeText(getShareableUrl()).then(() => {
-        alert("Eşleştirme bağlantısı kopyalandı:\n" + getShareableUrl());
-      });
-    }
-
-    function updateTimestamp() {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("lastSyncTimestamp").textContent = "Son eşleşme: " + timeStr;
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    setInterval(() => {
-      const now = new Date();
-      document.getElementById("vehicleClock").textContent = now.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-    }, 1000);
-
-    // Başlangıç
-    updatePairCodeUI();
-    loadInitialFavorites();
-    updateConnectionUI();
-    subscribeToCloudRoom();
-
-    const isMobileDevice = /iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    if (isMobileDevice) {
-      setViewMode("iphone");
-    }
-
-    // Kare barkod okutulduğunda (?pair_mode=1) veya telefonda henüz eşleşme yapılmadıysa önce Bağlama Kodu & Wi-Fi Paylaşım ekranını aç
-    if (urlParams.get("pair_mode") === "1" || (isMobileDevice && connectionStatus !== "connected")) {
-      showPhoneGateScreen();
-    } else {
-      showPhoneRemoteScreen();
-    }
-  </script>
+</div>
+
+<!-- ===== EPG rehberi ===== -->
+<div class="kumandaOrtu" id="kumandaOrtu" >
+  <div class="kumanda">
+    <div class="kumandaBaslik">MÜZİK TV KUMANDA</div>
+    <div class="tusIzgara">
+      <button class="tus guc" data-islem="kumandaAcKapa">⏻</button>
+      <button class="tus" data-islem="rehberAcKapa">REH</button>
+      <button class="tus" data-islem="sesKapaAc" id="sesTus">🔊</button>
+      <button class="tus" data-islem="aramayaOdaklan">1</button>
+      <button class="tus" data-islem="aramayaOdaklan">2</button>
+      <button class="tus" data-islem="aramayaOdaklan">3</button>
+      <button class="tus" data-islem="aramayaOdaklan">4</button>
+      <button class="tus" data-islem="aramayaOdaklan">5</button>
+      <button class="tus" data-islem="karisikDegis">🔀</button>
+      <button class="tus" data-islem="sesAyar" data-deger="10">SES+</button>
+      <button class="tus ok" data-islem="kanalDegistir" data-deger="-1">KAYIT▲</button>
+      <button class="tus" data-islem="parcaDegistir" data-deger="1">⏭</button>
+      <button class="tus" data-islem="sesAyar" data-deger="-10">SES−</button>
+      <button class="tus ok" data-islem="kanalDegistir" data-deger="1">KAYIT▼</button>
+      <button class="tus" data-islem="parcaDegistir" data-deger="-1">⏮</button>
+      <button class="tus genis" data-islem="oynatDurdur">▶ / ⏸</button>
+    </div>
+  </div>
+</div>
+
+<div class="bildirim" id="bildirim">—</div>
+
+<script>
+'use strict';
+const SURUM='2026.12.07.01';
+const $=id=>document.getElementById(id);
+let sonuclar=[], parcalar=[], secili=-1, kayitNo=-1, istekNo=0, yuklemeNo=0, ses=85, sessiz=false, karisik=false;
+const sesOynatici=$('sesOynatici');
+function bildir(t){$('bildirim').textContent=t; $('bildirim').classList.add('gorunur'); clearTimeout(bildir.z); bildir.z=setTimeout(()=>$('bildirim').classList.remove('gorunur'),4000);}
+function metin(v){return Array.isArray(v)?v.join(', '):String(v||'');}
+function dugme(t,f,c='dugme'){let b=document.createElement('button'); b.type='button'; b.className=c; b.textContent=t; b.addEventListener('click',f);return b;}
+function bag(t,u){let a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.className='hataBag';return a;}
+async function veri(u){let c=new AbortController(), z=setTimeout(()=>c.abort(),22000);try{let r=await fetch(u,{signal:c.signal}); if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(z);}}
+function sorgu(t){let kelimeler=t.replace(/[^\p{L}\p{N}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);return 'mediatype:audio AND NOT access-restricted-item:true AND ('+kelimeler.map(k=>'(title:'+k+' OR creator:'+k+' OR description:'+k+')').join(' AND ')+')';}
+function aramaAdres(t){let p=new URLSearchParams({q:sorgu(t),output:'json',rows:'40',page:'1'});for(let f of ['identifier','title','creator','licenseurl'])p.append('fl[]',f);return 'https://archive.org/advancedsearch.php?'+p;}
+async function araBul(){let t=$('aramaGiris').value.trim();if(!t){bildir('Sanatçı veya şarkı adı yazın');return;}const n=++istekNo; $('sonucListe').replaceChildren();$('aramaBilgi').textContent='Internet Archive ses kayıtlarında aranıyor…';$('bulDugme').disabled=true;
+try{let d=await veri(aramaAdres(t));if(n!==istekNo)return;sonuclar=(d.response?.docs||[]).filter(x=>/^[A-Za-z0-9_.-]+$/.test(x.identifier));sonucCiz();let toplam=d.response?.numFound||0;$('aramaBilgi').textContent=sonuclar.length?`${toplam} arşiv kaydı bulundu; ilk ${sonuclar.length} gösteriliyor. Bir kayda dokunun, içindeki şarkıları seçin.`:'Kayıt bulunamadı. Farklı yazım veya yalnızca sanatçı adı deneyin.';
+}catch(e){if(n!==istekNo)return;$('aramaBilgi').textContent='Arşive ulaşılamadı. İnternet bağlantısı veya tarayıcı erişim kısıtlaması olabilir.';$('sonucListe').append(dugme('Yeniden dene',araBul),bag('Internet Archive’da ara','https://archive.org/search?query='+encodeURIComponent(sorgu(t))));}finally{if(n===istekNo)$('bulDugme').disabled=false;}}
+function sonucCiz(){const k=$('sonucListe');k.replaceChildren();sonuclar.forEach((v,i)=>{let b=dugme('',()=>kayitAc(i),'ytOge'+(i===kayitNo?' aktif':''));let im=document.createElement('img');im.className='ytKapak';im.loading='lazy';im.alt='';im.addEventListener('error',()=>{im.style.visibility='hidden';});im.src='https://archive.org/services/img/'+encodeURIComponent(v.identifier);let m=document.createElement('div'),t=document.createElement('div'),a=document.createElement('div');t.className='ytBaslik';t.textContent=metin(v.title)||v.identifier;a.className='ytKanal';a.textContent=metin(v.creator)||'Internet Archive ses kaydı';m.append(t,a);b.append(im,m);k.append(b);});}
+function sure(s){let n=Number(s);if(!Number.isFinite(n)||n<=0)return '';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}
+function dosyaCoz(d,id){let fs=(d.files||[]).filter(f=>!f.private&&!f.name?.includes('_sample')&&/\.(mp3|ogg|m4a|flac|wav)$/i.test(f.name||''));let grup=new Map();for(let f of fs){let key=(f.original||f.name).replace(/\.[^.]+$/,'').toLowerCase();let eski=grup.get(key);let puan=/\.mp3$/i.test(f.name)?4:/\.m4a$/i.test(f.name)?3:/\.ogg$/i.test(f.name)?2:1;if(!eski||puan>eski.puan)grup.set(key,{...f,puan});}return [...grup.values()].map(f=>({ad:metin(f.title)||f.name.replace(/\.[^.]+$/,''),url:'https://archive.org/download/'+encodeURIComponent(id)+'/'+f.name.split('/').map(encodeURIComponent).join('/'),sure:sure(f.length)}));}
+async function kayitAc(i){let v=sonuclar[i];if(!v)return;const n=++yuklemeNo;kayitNo=i;sonucCiz();$('kayitBilgi').textContent='Kayıttaki ses dosyaları yükleniyor…';$('parcaAlan').replaceChildren();try{let d=await veri('https://archive.org/metadata/'+encodeURIComponent(v.identifier));if(n!==yuklemeNo)return;if(d.is_dark||d.metadata?.['access-restricted-item']==='true')throw Error('Kısıtlı kayıt');let yeni=dosyaCoz(d,v.identifier);sesOynatici.pause();sesOynatici.removeAttribute('src');sesOynatici.load();parcalar=yeni;secili=-1;$('kayitAdi').textContent=metin(d.metadata?.title)||metin(v.title);$('kayitSanatci').textContent=metin(d.metadata?.creator)||'Internet Archive';$('kapak').src='https://archive.org/services/img/'+encodeURIComponent(v.identifier);$('arsivBag').href='https://archive.org/details/'+encodeURIComponent(v.identifier);$('arsivBag').hidden=false;let lisans=metin(d.metadata?.licenseurl);$('kayitBilgi').textContent=parcalar.length?`${parcalar.length} ses dosyası. Çalmak için aşağıdaki şarkılardan birini seçin. ${lisans?'Lisans bilgisi kaynak sayfasındadır.':'Lisans belirtilmemiş; kullanım haklarını kaynak sayfasından kontrol edin.'}`:'Bu kayıtta erişilebilir ve desteklenen ses dosyası yok.';parcaCiz();}catch(e){if(n!==yuklemeNo)return;$('kayitBilgi').textContent='Kayıt açılamadı veya erişimi kısıtlı. Başka bir sonuç deneyin.';}}
+function parcaCiz(){let k=$('parcaAlan');k.replaceChildren();parcalar.forEach((p,i)=>{let b=dugme((i+1)+'. '+p.ad+(p.sure?' · '+p.sure:''),()=>cal(i),'parcaSec'+(i===secili?' aktif':''));k.append(b);});}
+async function cal(i){let p=parcalar[i];if(!p)return;secili=i;sesOynatici.src=p.url;sesUygula();$('simdiCalan').textContent=p.ad;parcaCiz();try{await sesOynatici.play();}catch(e){if(e.name==='AbortError'||sesOynatici.getAttribute('src')!==p.url)return;bildir(e.name==='NotAllowedError'?'Oynat düğmesine dokunun.':'Ses açılamadı; başka bir şarkı deneyin.');}}
+function parcaDegistir(y){if(!parcalar.length){bildir('Önce bir arşiv kaydı seçin');return;}let i=(secili+y+parcalar.length)%parcalar.length;if(karisik&&parcalar.length>1){do{i=Math.floor(Math.random()*parcalar.length);}while(i===secili);}cal(i);}
+function oynatDurdur(){if(secili<0){if(parcalar.length)cal(0);else bildir('Önce arama yapıp bir şarkı seçin');return;}if(sesOynatici.paused)sesOynatici.play().catch(()=>bildir('Ses açılamadı.'));else sesOynatici.pause();}
+function sesUygula(){sesOynatici.volume=ses/100;sesOynatici.muted=sessiz;$('sesKaydirac').value=sessiz?0:ses;$('sesYazi').textContent=sessiz?'0':ses;$('sesTus').textContent=sessiz?'🔇':'🔊';}
+function sesAyar(d){ses=Math.min(100,Math.max(0,ses+d));sessiz=false;sesUygula();}function sesKapaAc(){sessiz=!sessiz;sesUygula();}function karisikDegis(){karisik=!karisik;$('karisikDugme').textContent='🔀 Karışık: '+(karisik?'Açık':'Kapalı');}
+function kumandaAcKapa(){$('kumandaOrtu').classList.toggle('acik');}function rehberAcKapa(){if(parcalar.length)$('parcaAlan').scrollIntoView({behavior:'smooth',block:'center'});else bildir('Önce bir arşiv kaydı seçin.');}function aramayaOdaklan(){$('kumandaOrtu').classList.remove('acik');$('aramaGiris').focus();}function kanalDegistir(y){if(!sonuclar.length){aramayaOdaklan();return;}kayitAc((kayitNo+y+sonuclar.length)%sonuclar.length);}
+function aramaTemizle(){++istekNo;$('bulDugme').disabled=false;$('aramaGiris').value='';sonuclar=[];kayitNo=-1;$('sonucListe').replaceChildren();$('aramaBilgi').textContent='Sanatçı veya şarkı adı yazın. Arşiv sonuçları kayıt/album olabilir; içindeki şarkıları seçerek tam dosyayı dinleyebilirsiniz.';}
+const islemler={oynatDurdur,parcaDegistir,sesAyar,sesKapaAc,karisikDegis,kumandaAcKapa,rehberAcKapa,aramayaOdaklan,kanalDegistir};
+for(let e of document.querySelectorAll('[data-islem]')){e.addEventListener('click',()=>islemler[e.dataset.islem]?.(Number(e.dataset.deger||0)));}
+$('bulDugme').addEventListener('click',araBul);$('temizleDugme').addEventListener('click',aramaTemizle);$('aramaGiris').addEventListener('keydown',e=>{if(e.key==='Enter')araBul();if(e.key==='Escape')aramaTemizle();});$('sesKaydirac').addEventListener('input',e=>{ses=Number(e.target.value);sessiz=ses===0;sesUygula();});$('kumandaOrtu').addEventListener('click',e=>{if(e.target===$('kumandaOrtu'))kumandaAcKapa();});
+for(let ev of ['play','pause','ended'])sesOynatici.addEventListener(ev,()=>{$('oynatDugme').textContent=sesOynatici.paused?'▶ Oynat':'⏸ Duraklat';});sesOynatici.addEventListener('ended',()=>{if(secili<parcalar.length-1||karisik)parcaDegistir(1);});sesOynatici.addEventListener('error',()=>{if(sesOynatici.getAttribute('src'))bildir('Ses dosyası açılamadı. Ağınızı kontrol edin veya başka şarkı seçin.');});
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|AUDIO/.test(e.target.tagName))return;let f={'ArrowLeft':()=>parcaDegistir(-1),'ArrowRight':()=>parcaDegistir(1),' ':oynatDurdur,'/':aramayaOdaklan,'k':kumandaAcKapa,'m':sesKapaAc,'+':()=>sesAyar(10),'-':()=>sesAyar(-10),'Escape':()=>$('kumandaOrtu').classList.remove('acik')}[e.key];if(f){e.preventDefault();f();}});
+function saat(){$('saatKutu').textContent=new Date().toLocaleTimeString('tr-TR');}saat();setInterval(saat,1000);sesUygula();aramaTemizle();$('rozetOzet').textContent='Internet Archive · v'+SURUM;
+
+</script>
 </body>
 </html>
