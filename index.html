@@ -182,6 +182,12 @@ body {
   border-color: var(--vurgu);
 }
 
+.ayarBtn.surusAktifBtn {
+  background: var(--yesil);
+  color: #06130c;
+  border-color: var(--yesil);
+}
+
 .saatKutu {
   font-size: 19px;
   font-weight: 700;
@@ -209,6 +215,95 @@ body {
     grid-column: span 2;
     order: -1;
   }
+}
+
+/* ===== SÜRÜŞ MODU GÖRÜNÜMÜ ===== */
+body.surusModu .solListePanel,
+body.surusModu .sagParcaPanel,
+body.surusModu #hizliTurkceRozet,
+body.surusModu #arsivBag {
+  display: none !important;
+}
+
+body.surusModu .anaDuzen {
+  grid-template-columns: minmax(340px, 680px);
+  justify-content: center;
+  padding: 16px;
+}
+
+body.surusModu .ortaPanel {
+  padding: 20px 24px;
+  gap: 14px;
+  border-radius: 24px;
+}
+
+body.surusModu .buyukKapakSar {
+  width: 168px;
+  height: 168px;
+  border-radius: 24px;
+}
+
+body.surusModu.eqAcik .buyukKapakSar {
+  width: 128px;
+  height: 128px;
+}
+
+body.surusModu .sarkiAdi {
+  font-size: 24px;
+}
+
+body.surusModu .sanatciAdi {
+  font-size: 15px;
+}
+
+body.surusModu .kontrolBtn {
+  width: 56px;
+  height: 56px;
+  font-size: 20px;
+}
+
+body.surusModu .kontrolBtn.oynatAna {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+
+.surusUstSerit {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+body.surusModu .surusUstSerit {
+  display: flex;
+}
+
+.listeyeDonBtn {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 2px solid var(--vurgu);
+  background: var(--vurgu);
+  color: var(--vurgu-yazi);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.listeyeDonBtn:active {
+  transform: scale(0.96);
+}
+
+.surusEtiket {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--yesil);
+  text-transform: uppercase;
 }
 
 .panel {
@@ -993,7 +1088,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
 }
 
 .anahtarBtn {
-  min-width: 68px;
+  min-width: 76px;
   height: 38px;
   border-radius: 20px;
   border: none;
@@ -1048,6 +1143,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
   <button type="button" class="rozet aktifFiltre" id="hizliTurkceRozet">🇹🇷 Yalnızca Türkçe: AÇIK</button>
   <a id="arsivBag" class="rozet" href="#" target="_blank" rel="noopener noreferrer" style="display:none; text-decoration:none;">🔗 Kaynak</a>
   <div class="ustSag">
+    <button type="button" class="ayarBtn" id="surusModuBtn" title="Sürüş moduna geç">🚗 Sürüş Modu</button>
     <button type="button" class="ayarBtn" id="ssTestBtn" title="Ekran koruyucuyu hemen aç">🌙 Koruyucu</button>
     <button type="button" class="ayarBtn" id="ayarAcBtn">⚙ Ayarlar</button>
     <div class="saatKutu" id="saatKutu">--:--</div>
@@ -1057,7 +1153,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
 <div class="anaDuzen">
 
   <!-- 1. SOL PANEL: ARAMA, RADYO VE AYRI FAVORİLER -->
-  <div class="panel">
+  <div class="panel solListePanel">
     <div class="panelBaslik">
       <div class="sekmeGrup">
         <button type="button" class="sekmeBtn aktif" id="sekmeArama">Arama</button>
@@ -1075,20 +1171,25 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
         <button class="tus" id="temizleDugme" type="button" title="Temizle">✕</button>
       </div>
       <div class="oneriEtiketler" id="oneriEtiketler">
-        <button type="button" class="oneriBtn" data-q="Seni Yazdım Kalbime">Seni Yazdım Kalbime</button>
+        <button type="button" class="oneriBtn" data-q="Ferdi Tayfur">Ferdi Tayfur</button>
         <button type="button" class="oneriBtn" data-q="Barış Manço">Barış Manço</button>
         <button type="button" class="oneriBtn" data-q="Cem Karaca">Cem Karaca</button>
         <button type="button" class="oneriBtn" data-q="Sezen Aksu">Sezen Aksu</button>
         <button type="button" class="oneriBtn" data-q="Neşet Ertaş">Neşet Ertaş</button>
       </div>
-      <div class="durumMetin" id="aramaBilgi">Büyük/küçük harf duyarsız Türkçe arama aktif. Yazarken anında da arayabilirsiniz.</div>
+      <div class="durumMetin" id="aramaBilgi">Sanatçı veya şarkı adına göre doğru eşleşmeli arşiv araması aktif.</div>
     </div>
 
     <div class="kaydirmaAlani" id="sonucListe"></div>
   </div>
 
-  <!-- 2. ORTA PANEL: KOMPAKT ÇALMA EKRANI + EKOLAYZIR -->
-  <div class="panel ortaPanel" id="ortaPanel">
+  <!-- 2. ORTA PANEL: ÇALMA EKRANI + SÜRÜŞ MODU + EKOLAYZIR -->
+  <div class="panel ortaPanel eqAcik" id="ortaPanel">
+    <div class="surusUstSerit">
+      <span class="surusEtiket">🚗 SÜRÜŞ MODU AKTİF</span>
+      <button type="button" class="listeyeDonBtn" id="listeyeDonBtn">📋 Listelere Dön</button>
+    </div>
+
     <div class="kapakVeBilgi">
       <div class="buyukKapakSar" id="buyukKapakSar">
         <img id="kapak" alt="Kapak" style="display:none;">
@@ -1102,7 +1203,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
     </div>
 
     <!-- Ekolayzır Paneli + Renkli İnce Çubuklar -->
-    <div class="eqKutu" id="eqKutu">
+    <div class="eqKutu acik" id="eqKutu">
       <div class="eqCubukAlan" id="eqCubukAlan" aria-hidden="true"></div>
       <div class="eqHazirSatir" id="eqHazirSatir">
         <button type="button" class="eqHazirBtn aktif" data-preset="duz">Düz</button>
@@ -1142,7 +1243,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
       <button type="button" class="kontrolBtn" id="oncekiDugme" title="Önceki">⏮</button>
       <button type="button" class="kontrolBtn oynatAna" id="oynatDugme" title="Oynat / Duraklat">▶</button>
       <button type="button" class="kontrolBtn" id="sonrakiDugme" title="Sonraki">⏭</button>
-      <button type="button" class="kontrolBtn" id="eqAcKapaBtn" title="Ekolayzır">EQ</button>
+      <button type="button" class="kontrolBtn aktifDurum" id="eqAcKapaBtn" title="Ekolayzır (Kapatmak için basın)">EQ</button>
     </div>
 
     <div class="sesSatiri">
@@ -1158,7 +1259,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
   </div>
 
   <!-- 3. SAĞ PANEL: BÜYÜK PARÇA LİSTESİ -->
-  <div class="panel">
+  <div class="panel sagParcaPanel">
     <div class="panelBaslik">
       <span>PARÇA LİSTESİ</span>
       <span id="parcaSayac">0 Parça</span>
@@ -1242,6 +1343,14 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
 
     <div class="ayarSatir">
       <div>
+        <div class="ayarSatirBaslik">🌙 Ekran Koruyucu (20 Sn Hareketsizlik)</div>
+        <div class="ayarSatirAciklama">Aktif iken 20 saniye işlem yapılmazsa saat ve çalan şarkıyı gösterir</div>
+      </div>
+      <button type="button" class="anahtarBtn acik" id="ayarKoruyucuBtn">AKTİF</button>
+    </div>
+
+    <div class="ayarSatir">
+      <div>
         <div class="ayarSatirBaslik">⌨️ Yazarken Büyük/Küçük Duyarsız Canlı Arama</div>
         <div class="ayarSatirAciklama">Harf yazdıkça beklemeden otomatik arar (büyük/küçük harf fark etmez)</div>
       </div>
@@ -1250,16 +1359,8 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
 
     <div class="ayarSatir">
       <div>
-        <div class="ayarSatirBaslik">🌙 20 Sn Otomatik Ekran Koruyucu</div>
-        <div class="ayarSatirAciklama">Tuşa basılmazsa saat, tarih ve güncel çalan bilgisini gösterir</div>
-      </div>
-      <button type="button" class="anahtarBtn acik" id="ayarKoruyucuBtn">AÇIK</button>
-    </div>
-
-    <div class="ayarSatir">
-      <div>
         <div class="ayarSatirBaslik">🇹🇷 Yalnızca Türkçe Aramalar</div>
-        <div class="ayarSatirAciklama">Türkçe içerik/kelime odaklı filtre uygular</div>
+        <div class="ayarSatirAciklama">Kapalıyken tüm arşivdeki sanatçı ve kayıtları geniş çaplı tarar</div>
       </div>
       <button type="button" class="anahtarBtn acik" id="ayarTurkceBtn">AÇIK</button>
     </div>
@@ -1292,6 +1393,7 @@ let favoriler = JSON.parse(localStorage.getItem('tesla_fav_v1') || '[]');
 let radyoFavorileri = JSON.parse(localStorage.getItem('tesla_radio_fav_v1') || '[]');
 let aktifSekme = 'arama';
 let aktifRadyo = null;
+let surusModuAktif = false;
 
 let secili = -1;
 let kayitNo = -1;
@@ -1318,6 +1420,21 @@ let ayarlar = {
 
 let ses = 85, sessiz = false, karisik = false, tekrar = false, surukleniyor = false;
 let bosZamanlayici = null;
+
+/* ===== Sürüş Modu / Listelere Dön ===== */
+function surusModuAyarla(aktif) {
+  surusModuAktif = Boolean(aktif);
+  document.body.classList.toggle('surusModu', surusModuAktif);
+  const ustBtn = $('surusModuBtn');
+  if (ustBtn) {
+    ustBtn.classList.toggle('surusAktifBtn', surusModuAktif);
+    ustBtn.textContent = surusModuAktif ? '📋 Listelere Dön' : '🚗 Sürüş Modu';
+  }
+  bildir(surusModuAktif ? 'Sürüş modu açıldı — Çalma ekranı gösteriliyor' : 'Listelere dönüldü');
+}
+
+$('surusModuBtn').addEventListener('click', () => surusModuAyarla(!surusModuAktif));
+$('listeyeDonBtn').addEventListener('click', () => surusModuAyarla(false));
 
 /* ===== Kapak Oranına Göre Otomatik Sığdırma ===== */
 function kapakGoster(url, mod = 'kapak') {
@@ -1642,7 +1759,7 @@ function ayarlariUygula() {
   nextBtn.classList.toggle('acik', ayarlar.sonrakiKayit);
 
   const ssBtn = $('ayarKoruyucuBtn');
-  ssBtn.textContent = ayarlar.koruyucuAktif ? 'AÇIK' : 'KAPALI';
+  ssBtn.textContent = ayarlar.koruyucuAktif ? 'AKTİF' : 'PASİF';
   ssBtn.classList.toggle('acik', ayarlar.koruyucuAktif);
 
   cubukRenkleriniGuncelle();
@@ -1696,7 +1813,7 @@ function bosZamanlayiciSifirla() {
   }, { passive: true });
 });
 
-/* ===== Türkçe & Büyük/Küçük Harf Duyarsız Arama ===== */
+/* ===== Doğru & Geniş Kapsamlı Sanatçı ve Kayıt Araması ===== */
 function turkceMi(doc) {
   const birlesik = kucultTR(`${metin(doc.title)} ${metin(doc.creator)} ${metin(doc.subject)} ${doc.identifier || ''}`);
   if (/[çğıöşü]/.test(birlesik)) return true;
@@ -1708,15 +1825,64 @@ function turkceMi(doc) {
   return ipuclari.some(k => birlesik.includes(k));
 }
 
-function kelimeMetindeGecerMi(doc, kelimeler) {
-  const alan = kucultTR(`${metin(doc.title)} ${metin(doc.creator)} ${metin(doc.subject)} ${doc.identifier || ''}`);
-  const alanSade = sadeTR(alan);
+function kelimeEslesiyorMu(metinAlan, metinAlanSade, kelime) {
+  const k = kucultTR(kelime);
+  const kSade = sadeTR(k);
+  if (!k) return true;
+  // Kısa kelimelerde (örn. "ferdi") "ferdinandy" gibi yabancı türevlere kapılmamak için
+  // kelime sınırına yakın veya tam kelime eşleşmesine öncelik verilir
+  if (k.length <= 5) {
+    const regexTR = new RegExp(`(?:^|[^\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^\\p{L}\\p{N}])`, 'u');
+    const regexSade = new RegExp(`(?:^|[^a-z0-9])${kSade.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`);
+    return regexTR.test(metinAlan) || regexSade.test(metinAlanSade);
+  }
+  return metinAlan.includes(k) || metinAlanSade.includes(kSade);
+}
 
-  return kelimeler.every(k => {
-    const kKucuk = kucultTR(k);
-    const kSade = sadeTR(kKucuk);
-    return alan.includes(kKucuk) || alanSade.includes(kSade);
-  });
+function kayitEslesiyorMu(doc, tamSorgu, kelimeler) {
+  const baslikSanatci = kucultTR(`${metin(doc.title)} ${metin(doc.creator)}`);
+  const baslikSanatciSade = sadeTR(baslikSanatci);
+  const tumAlan = kucultTR(`${metin(doc.title)} ${metin(doc.creator)} ${metin(doc.subject)}`);
+  const tumAlanSade = sadeTR(tumAlan);
+
+  const qKucuk = kucultTR(tamSorgu);
+  const qSade = sadeTR(qKucuk);
+
+  // Tam ifade başlıkta veya sanatçıda geçiyorsa kesin eşleşme
+  if (baslikSanatci.includes(qKucuk) || baslikSanatciSade.includes(qSade)) {
+    return true;
+  }
+
+  // Birden fazla kelime varsa hepsi kayıt bilgisinde (başlık/sanatçı/konu) geçmeli
+  if (kelimeler.length > 1) {
+    return kelimeler.every(k => kelimeEslesiyorMu(tumAlan, tumAlanSade, k));
+  }
+
+  // Tek kelime varsa başlık, sanatçı veya konuda geçmeli
+  return kelimeEslesiyorMu(tumAlan, tumAlanSade, kelimeler[0]);
+}
+
+function eslesmePuani(doc, t, kelimeler) {
+  const baslikSanatci = kucultTR(`${metin(doc.title)} ${metin(doc.creator)}`);
+  const baslikSanatciSade = sadeTR(baslikSanatci);
+  const konu = kucultTR(metin(doc.subject));
+  const konuSade = sadeTR(konu);
+
+  const qKucuk = kucultTR(t);
+  const qSade = sadeTR(qKucuk);
+
+  let puan = 0;
+  if (baslikSanatci.includes(qKucuk) || baslikSanatciSade.includes(qSade)) {
+    puan += 250;
+  }
+  if (konu.includes(qKucuk) || konuSade.includes(qSade)) {
+    puan += 80;
+  }
+  for (const k of kelimeler) {
+    if (kelimeEslesiyorMu(baslikSanatci, baslikSanatciSade, k)) puan += 45;
+    if (kelimeEslesiyorMu(konu, konuSade, k)) puan += 15;
+  }
+  return puan;
 }
 
 async function veriGetir(url) {
@@ -1731,27 +1897,23 @@ async function veriGetir(url) {
   }
 }
 
-function sorguOlustur(t, sikiFiltre = true) {
+function sorguOlustur(t) {
   const kelimeler = kucultTR(t).replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const tamIfade = t.replace(/"/g, '').trim();
 
-  const kelimeIfadeleri = kelimeler.map(k => {
+  const kelimeGruplari = kelimeler.map(k => {
     const vars = kelimeVaryasyonlari(k);
-    const parcalarSorgu = vars.flatMap(v => [
-      `title:${v}*`, `creator:${v}*`, `description:${v}*`, `subject:${v}*`
-    ]);
-    return `(${parcalarSorgu.join(' OR ')})`;
+    const parcalar = vars.flatMap(v => [`title:${v}*`, `creator:${v}*`, `subject:${v}*`]);
+    return `(${parcalar.join(' OR ')})`;
   });
 
-  const aramaKismi = kelimeIfadeleri.length > 1
-    ? `((${kelimeIfadeleri.join(' AND ')}) OR (${kelimeIfadeleri.join(' OR ')}))`
-    : kelimeIfadeleri[0];
+  const kelimeSorgusu = kelimeGruplari.length > 1
+    ? `(${kelimeGruplari.join(' AND ')})`
+    : kelimeGruplari[0];
 
-  let q = `mediatype:audio AND NOT access-restricted-item:true AND NOT creator:"Memo Dako Hamo" AND ${aramaKismi}`;
+  const ifadeSorgusu = `(title:"${tamIfade}" OR creator:"${tamIfade}")`;
 
-  if (ayarlar.yalnizTurkce && sikiFiltre) {
-    q += ' AND (language:tur OR language:Turkish OR subject:turkish OR subject:turkey OR subject:turk OR title:türk OR creator:türk OR description:türk)';
-  }
-  return q;
+  return `mediatype:audio AND NOT access-restricted-item:true AND NOT creator:"Memo Dako Hamo" AND (${ifadeSorgusu} OR ${kelimeSorgusu})`;
 }
 
 async function araBul(ozelSorgu, sessizMod = false) {
@@ -1766,60 +1928,37 @@ async function araBul(ozelSorgu, sessizMod = false) {
   const kelimeler = t.split(/\s+/).filter(Boolean);
   const n = ++istekNo;
   if (!sessizMod) $('sonucListe').replaceChildren();
-  $('aramaBilgi').textContent = ayarlar.yalnizTurkce
-    ? `"${t}" için Türkçe kayıtlar aranıyor (büyük/küçük harf fark etmez)...`
-    : `"${t}" için arşiv aranıyor...`;
+  $('aramaBilgi').textContent = `"${t}" için arşiv kayıtları aranıyor...`;
   $('bulDugme').disabled = true;
 
   try {
-    const p = new URLSearchParams({ q: sorguOlustur(t, ayarlar.yalnizTurkce), output: 'json', rows: '60', page: '1' });
-    ['identifier', 'title', 'creator', 'subject'].forEach(f => p.append('fl[]', f));
-    let d = await veriGetir('https://archive.org/advancedsearch.php?' + p);
+    const params = new URLSearchParams({ q: sorguOlustur(t), output: 'json', rows: '160', page: '1' });
+    ['identifier', 'title', 'creator', 'subject'].forEach(f => params.append('fl[]', f));
+    const veri = await veriGetir('https://archive.org/advancedsearch.php?' + params);
     if (n !== istekNo) return;
 
-    let docs = (d.response?.docs || []).filter(x =>
+    let docs = (veri.response?.docs || []).filter(x =>
       /^[A-Za-z0-9_.-]+$/.test(x.identifier) &&
       !yasakliIcerikMi(x.title) &&
-      !yasakliIcerikMi(x.creator)
+      !yasakliIcerikMi(x.creator) &&
+      kayitEslesiyorMu(x, t, kelimeler)
     );
-
-    if (ayarlar.yalnizTurkce && docs.length < 3) {
-      const pGenis = new URLSearchParams({ q: sorguOlustur(t, false), output: 'json', rows: '60', page: '1' });
-      ['identifier', 'title', 'creator', 'subject'].forEach(f => pGenis.append('fl[]', f));
-      const dGenis = await veriGetir('https://archive.org/advancedsearch.php?' + pGenis);
-      if (n !== istekNo) return;
-      const ekstra = (dGenis.response?.docs || []).filter(x =>
-        /^[A-Za-z0-9_.-]+$/.test(x.identifier) &&
-        !yasakliIcerikMi(x.title) &&
-        !yasakliIcerikMi(x.creator) &&
-        turkceMi(x)
-      );
-      const mevcutId = new Set(docs.map(x => x.identifier));
-      for (const item of ekstra) {
-        if (!mevcutId.has(item.identifier)) {
-          docs.push(item);
-          mevcutId.add(item.identifier);
-        }
-      }
-    }
 
     if (ayarlar.yalnizTurkce) {
       const trDocs = docs.filter(turkceMi);
-      if (trDocs.length > 0) docs = trDocs;
+      if (trDocs.length > 0) {
+        docs = trDocs;
+      }
     }
 
-    docs.sort((a, b) => {
-      const aEsles = kelimeMetindeGecerMi(a, kelimeler) ? 1 : 0;
-      const bEsles = kelimeMetindeGecerMi(b, kelimeler) ? 1 : 0;
-      return bEsles - aEsles;
-    });
+    docs.sort((a, b) => eslesmePuani(b, t, kelimeler) - eslesmePuani(a, t, kelimeler));
 
     sonuclar = docs;
     $('sonucSayac').textContent = sonuclar.length + ' Kayıt';
     sonucCiz();
     $('aramaBilgi').textContent = sonuclar.length
-      ? `${sonuclar.length} kayıt bulundu ("${t}"). Seçmek için dokunun.`
-      : `"${t}" için kayıt bulunamadı. Farklı kelime veya sanatçı adı deneyin.`;
+      ? `"${t}" ile eşleşen ${sonuclar.length} arşiv kaydı bulundu.`
+      : `"${t}" ile eşleşen kayıt bulunamadı. Farklı bir sanatçı veya şarkı adı deneyin.`;
   } catch (e) {
     if (n !== istekNo) return;
     $('aramaBilgi').textContent = 'Bağlantı hatası oluştu.';
@@ -1932,8 +2071,9 @@ async function radyoAra(ozelSorgu, sessizMod = false) {
         kapak: s.favicon || ''
       }));
 
-    if (t && liste.length < 4) {
+    if (t) {
       const kSade = sadeTR(t);
+      liste = liste.filter(r => sadeTR(r.ad).includes(kSade) || sadeTR(r.etiket).includes(kSade));
       const yedekEsles = YEDEK_RADYOLAR.filter(r =>
         sadeTR(r.ad).includes(kSade) || sadeTR(r.etiket).includes(kSade)
       );
@@ -1944,7 +2084,7 @@ async function radyoAra(ozelSorgu, sessizMod = false) {
           mevcutUrl.add(y.url);
         }
       }
-    } else if (!t && liste.length === 0) {
+    } else if (liste.length === 0) {
       liste = [...YEDEK_RADYOLAR];
     }
 
@@ -2184,7 +2324,7 @@ function oneriEtiketleriniGuncelle(sekme) {
     });
   } else {
     kutu.innerHTML = `
-      <button type="button" class="oneriBtn" data-q="Seni Yazdım Kalbime">Seni Yazdım Kalbime</button>
+      <button type="button" class="oneriBtn" data-q="Ferdi Tayfur">Ferdi Tayfur</button>
       <button type="button" class="oneriBtn" data-q="Barış Manço">Barış Manço</button>
       <button type="button" class="oneriBtn" data-q="Cem Karaca">Cem Karaca</button>
       <button type="button" class="oneriBtn" data-q="Sezen Aksu">Sezen Aksu</button>
@@ -2449,6 +2589,7 @@ $('sonrakiDugme').addEventListener('click', () => parcaDegistir(1));
 $('eqAcKapaBtn').addEventListener('click', () => {
   const acik = $('eqKutu').classList.toggle('acik');
   $('ortaPanel').classList.toggle('eqAcik', acik);
+  document.body.classList.toggle('eqAcik', acik);
   $('eqAcKapaBtn').classList.toggle('aktifDurum', acik);
   if (acik) {
     inceCubuklariHazirla();
@@ -2544,8 +2685,9 @@ document.querySelectorAll('#ssRenkSecenekleri .renkTopu').forEach(btn => {
 function turkceFiltreDegistir() {
   ayarlar.yalnizTurkce = !ayarlar.yalnizTurkce;
   ayarlariUygula();
-  bildir(ayarlar.yalnizTurkce ? 'Yalnızca Türkçe arama açık' : 'Tüm diller açık');
+  bildir(ayarlar.yalnizTurkce ? 'Yalnızca Türkçe arama açık' : 'Geniş çaplı tüm arşiv araması açık');
   if (aktifSekme === 'radyo') radyoAra($('aramaGiris').value.trim(), true);
+  else if ($('aramaGiris').value.trim()) araBul(undefined, true);
 }
 $('ayarTurkceBtn').addEventListener('click', turkceFiltreDegistir);
 $('hizliTurkceRozet').addEventListener('click', turkceFiltreDegistir);
@@ -2559,6 +2701,7 @@ $('ayarCanliAramaBtn').addEventListener('click', () => {
 $('ayarKoruyucuBtn').addEventListener('click', () => {
   ayarlar.koruyucuAktif = !ayarlar.koruyucuAktif;
   ayarlariUygula();
+  bildir(ayarlar.koruyucuAktif ? 'Ekran koruyucu AKTİF' : 'Ekran koruyucu PASİF');
 });
 $('ayarSonrakiKayitBtn').addEventListener('click', () => {
   ayarlar.sonrakiKayit = !ayarlar.sonrakiKayit;
@@ -2585,6 +2728,7 @@ setInterval(saatVeTarihGuncelle, 1000);
 oneriEtiketleriniGuncelle('arama');
 favoriButonGuncelle();
 inceCubuklariHazirla();
+cubukAnimasyonunuBaslat();
 eqDegerleriUygula();
 ayarlariUygula();
 sesUygula();
