@@ -221,11 +221,11 @@ body {
 }
 
 .panelBaslik {
-  padding: 11px 16px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--cizgi);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
   color: var(--soluk);
   text-transform: uppercase;
   display: flex;
@@ -236,16 +236,17 @@ body {
 
 .sekmeGrup {
   display: flex;
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .sekmeBtn {
   background: var(--panel-aktif);
   border: 1px solid var(--cizgi);
   color: var(--soluk);
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -356,7 +357,7 @@ body {
 .kayitKart {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   padding: var(--kart-pad);
   background: var(--arka);
   border: 2px solid transparent;
@@ -376,9 +377,13 @@ body {
   width: var(--kapak-boy);
   height: var(--kapak-boy);
   border-radius: 11px;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 4px;
   background: var(--panel-aktif);
   flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
 }
 
 .kayitDetay {
@@ -403,6 +408,20 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.kartFavBtn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--cizgi);
+  background: var(--panel-aktif);
+  color: var(--altin);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
 }
 
 /* ===== Orta Panel (Kompakt Çalma Ekranı + Ekolayzır) ===== */
@@ -436,14 +455,18 @@ body {
   display: grid;
   place-items: center;
   overflow: hidden;
+  padding: 6px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  transition: width 0.2s, height 0.2s;
+  transition: width 0.2s, height 0.2s, padding 0.2s;
 }
 
 .buyukKapakSar img {
+  max-width: 100%;
+  max-height: 100%;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  border-radius: 10px;
 }
 
 .simgeYedek {
@@ -1033,12 +1056,14 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
 
 <div class="anaDuzen">
 
-  <!-- 1. SOL PANEL: BÜYÜK ARAMA VE SONUÇLAR -->
+  <!-- 1. SOL PANEL: ARAMA, RADYO VE AYRI FAVORİLER -->
   <div class="panel">
     <div class="panelBaslik">
       <div class="sekmeGrup">
         <button type="button" class="sekmeBtn aktif" id="sekmeArama">Arama</button>
-        <button type="button" class="sekmeBtn" id="sekmeFavori">★ Favoriler (<span id="favSayac">0</span>)</button>
+        <button type="button" class="sekmeBtn" id="sekmeRadyo">📻 Radyo</button>
+        <button type="button" class="sekmeBtn" id="sekmeFavori">★ Şarkı (<span id="favSayac">0</span>)</button>
+        <button type="button" class="sekmeBtn" id="sekmeRadyoFav">📻★ (<span id="radyoFavSayac">0</span>)</button>
       </div>
       <span id="sonucSayac">0 Kayıt</span>
     </div>
@@ -1049,7 +1074,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
         <button class="tus mavi" id="bulDugme" type="button">Bul</button>
         <button class="tus" id="temizleDugme" type="button" title="Temizle">✕</button>
       </div>
-      <div class="oneriEtiketler">
+      <div class="oneriEtiketler" id="oneriEtiketler">
         <button type="button" class="oneriBtn" data-q="Seni Yazdım Kalbime">Seni Yazdım Kalbime</button>
         <button type="button" class="oneriBtn" data-q="Barış Manço">Barış Manço</button>
         <button type="button" class="oneriBtn" data-q="Cem Karaca">Cem Karaca</button>
@@ -1065,7 +1090,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
   <!-- 2. ORTA PANEL: KOMPAKT ÇALMA EKRANI + EKOLAYZIR -->
   <div class="panel ortaPanel" id="ortaPanel">
     <div class="kapakVeBilgi">
-      <div class="buyukKapakSar">
+      <div class="buyukKapakSar" id="buyukKapakSar">
         <img id="kapak" alt="Kapak" style="display:none;">
         <div class="simgeYedek" id="simgeYedek">♫</div>
       </div>
@@ -1073,7 +1098,7 @@ input[type="range"].teslaSlider::-webkit-slider-thumb {
         <div class="sarkiAdi" id="simdiCalan">Şarkı Seçilmedi</div>
         <button type="button" class="favoriKalpBtn" id="favEkleBtn" title="Favorilere Ekle">☆</button>
       </div>
-      <div class="sanatciAdi" id="kayitSanatci">Sol taraftan arama yapın</div>
+      <div class="sanatciAdi" id="kayitSanatci">Sol taraftan arama veya radyo seçin</div>
     </div>
 
     <!-- Ekolayzır Paneli + Renkli İnce Çubuklar -->
@@ -1261,13 +1286,18 @@ const $ = id => document.getElementById(id);
 const sesOynatici = $('sesOynatici');
 
 let sonuclar = [];
+let radyolar = [];
 let parcalar = [];
 let favoriler = JSON.parse(localStorage.getItem('tesla_fav_v1') || '[]');
+let radyoFavorileri = JSON.parse(localStorage.getItem('tesla_radio_fav_v1') || '[]');
 let aktifSekme = 'arama';
+let aktifRadyo = null;
 
 let secili = -1;
 let kayitNo = -1;
+let radyoNo = -1;
 let istekNo = 0;
+let radyoIstekNo = 0;
 let yuklemeNo = 0;
 let canliAramaZamanlayici = null;
 
@@ -1288,6 +1318,43 @@ let ayarlar = {
 
 let ses = 85, sessiz = false, karisik = false, tekrar = false, surukleniyor = false;
 let bosZamanlayici = null;
+
+/* ===== Kapak Oranına Göre Otomatik Sığdırma ===== */
+function kapakGoster(url, mod = 'kapak') {
+  const sar = $('buyukKapakSar');
+  const img = $('kapak');
+  const yedek = $('simgeYedek');
+
+  if (!url) {
+    img.style.display = 'none';
+    yedek.style.display = 'block';
+    sar.style.padding = '6px';
+    return;
+  }
+
+  img.onload = () => {
+    const w = img.naturalWidth || 1;
+    const h = img.naturalHeight || 1;
+    const oran = w / h;
+    if (mod === 'radyo' || oran > 1.25 || oran < 0.8) {
+      img.style.objectFit = 'contain';
+      sar.style.padding = '8px';
+    } else {
+      img.style.objectFit = 'cover';
+      sar.style.padding = '0px';
+    }
+    img.style.display = 'block';
+    yedek.style.display = 'none';
+  };
+
+  img.onerror = () => {
+    img.style.display = 'none';
+    yedek.style.display = 'block';
+    sar.style.padding = '6px';
+  };
+
+  img.src = url;
+}
 
 /* ===== Web Audio API Ekolayzır + Renkli İnce Çubuklar ===== */
 const CUBUK_SAYISI = 24;
@@ -1518,16 +1585,16 @@ function kucultTR(str) {
     .toLowerCase();
 }
 
+function sadeTR(str) {
+  return kucultTR(str)
+    .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i')
+    .replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u');
+}
+
 function kelimeVaryasyonlari(kelime) {
   const k = kucultTR(kelime).replace(/[^a-z0-9çğıöşü]/gi, '');
   if (!k) return [];
-  const turkcesiz = k
-    .replace(/ç/g, 'c')
-    .replace(/ğ/g, 'g')
-    .replace(/ı/g, 'i')
-    .replace(/ö/g, 'o')
-    .replace(/ş/g, 's')
-    .replace(/ü/g, 'u');
+  const turkcesiz = sadeTR(k);
   const buyukIlk = k.charAt(0).toUpperCase() + k.slice(1);
   const hepsiBuyuk = k.toUpperCase();
   return [...new Set([k, turkcesiz, buyukIlk, hepsiBuyuk])].filter(Boolean);
@@ -1643,15 +1710,11 @@ function turkceMi(doc) {
 
 function kelimeMetindeGecerMi(doc, kelimeler) {
   const alan = kucultTR(`${metin(doc.title)} ${metin(doc.creator)} ${metin(doc.subject)} ${doc.identifier || ''}`);
-  const alanSade = alan
-    .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i')
-    .replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u');
+  const alanSade = sadeTR(alan);
 
   return kelimeler.every(k => {
     const kKucuk = kucultTR(k);
-    const kSade = kKucuk
-      .replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i')
-      .replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u');
+    const kSade = sadeTR(kKucuk);
     return alan.includes(kKucuk) || alanSade.includes(kSade);
   });
 }
@@ -1795,20 +1858,274 @@ function sonucCiz() {
   });
 }
 
-/* ===== Favoriler ===== */
+/* ===== Radyo Arama & Ayrı Radyo Favorileri ===== */
+const YEDEK_RADYOLAR = [
+  { id: 'tr-slow', ad: 'Slow Türk Radyo', ulke: 'Türkiye', etiket: 'slow, türkçe', url: 'https://radyo.duhnet.tv/slowturk?type=.mp3', kapak: '' },
+  { id: 'tr-power', ad: 'Power Türk', ulke: 'Türkiye', etiket: 'pop, türkçe', url: 'https://listen.powerapp.com.tr/powerturk/mpeg/128/home/', kapak: '' },
+  { id: 'tr-kral', ad: 'Kral FM', ulke: 'Türkiye', etiket: 'arabesk, fantezi', url: 'https://kralpopwmp.radyotvonline.com/', kapak: '' },
+  { id: 'tr-fenomen', ad: 'Radyo Fenomen', ulke: 'Türkiye', etiket: 'hit, pop', url: 'https://fenomen.listenfenomen.com/fenomen/128/icecast.audio', kapak: '' },
+  { id: 'tr-best', ad: 'Best FM', ulke: 'Türkiye', etiket: 'pop, haber', url: 'https://bestfm.radyotvonline.com/', kapak: '' },
+  { id: 'tr-joyturk', ad: 'JoyTürk', ulke: 'Türkiye', etiket: 'slow, akustik', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/JOY_TURKAAC.aac', kapak: '' }
+];
+
+function radyoFavoriMi(radyo) {
+  if (!radyo) return false;
+  return radyoFavorileri.some(f => (f.id && radyo.id && f.id === radyo.id) || f.url === radyo.url);
+}
+
+function radyoFavoriAcKapat(radyoHedef) {
+  const r = radyoHedef || aktifRadyo;
+  if (!r || !r.url) return bildir('Önce bir radyo seçin');
+  const idx = radyoFavorileri.findIndex(f => (f.id && r.id && f.id === r.id) || f.url === r.url);
+  if (idx >= 0) {
+    radyoFavorileri.splice(idx, 1);
+    bildir('Radyo favorilerden çıkarıldı');
+  } else {
+    radyoFavorileri.unshift({
+      id: r.id || r.url,
+      ad: r.ad,
+      url: r.url,
+      ulke: r.ulke || 'Radyo',
+      etiket: r.etiket || 'Canlı Yayın',
+      kapak: r.kapak || ''
+    });
+    bildir('Radyo favorilerine eklendi 📻★');
+  }
+  localStorage.setItem('tesla_radio_fav_v1', JSON.stringify(radyoFavorileri));
+  favoriButonGuncelle();
+  if (aktifSekme === 'radyo') radyoListeCiz();
+  if (aktifSekme === 'radyoFav') radyoFavoriListeCiz();
+}
+
+async function radyoAra(ozelSorgu, sessizMod = false) {
+  if (aktifSekme !== 'radyo') sekmeDegis('radyo');
+  if (typeof ozelSorgu === 'string') $('aramaGiris').value = ozelSorgu;
+  const t = $('aramaGiris').value.trim();
+  const n = ++radyoIstekNo;
+
+  $('aramaBilgi').textContent = t
+    ? `"${t}" radyo istasyonları aranıyor...`
+    : (ayarlar.yalnizTurkce ? 'Türkiye radyo istasyonları listeleniyor...' : 'Popüler radyo istasyonları listeleniyor...');
+
+  try {
+    const params = new URLSearchParams({
+      limit: '50',
+      hidebroken: 'true',
+      order: 'votes',
+      reverse: 'true'
+    });
+    if (t) params.set('name', t);
+    if (ayarlar.yalnizTurkce) params.set('countrycode', 'TR');
+
+    const url = 'https://de1.api.radio-browser.info/json/stations/search?' + params.toString();
+    const hamListe = await veriGetir(url);
+    if (n !== radyoIstekNo) return;
+
+    let liste = (Array.isArray(hamListe) ? hamListe : [])
+      .filter(s => s && (s.url_resolved || s.url) && s.name)
+      .map(s => ({
+        id: s.stationuuid || s.url_resolved || s.url,
+        ad: metinTemizle(s.name),
+        url: s.url_resolved || s.url,
+        ulke: metinTemizle(s.country || (ayarlar.yalnizTurkce ? 'Türkiye' : 'Radyo')),
+        etiket: metinTemizle(s.tags || 'Canlı Yayın'),
+        kapak: s.favicon || ''
+      }));
+
+    if (t && liste.length < 4) {
+      const kSade = sadeTR(t);
+      const yedekEsles = YEDEK_RADYOLAR.filter(r =>
+        sadeTR(r.ad).includes(kSade) || sadeTR(r.etiket).includes(kSade)
+      );
+      const mevcutUrl = new Set(liste.map(x => x.url));
+      for (const y of yedekEsles) {
+        if (!mevcutUrl.has(y.url)) {
+          liste.unshift(y);
+          mevcutUrl.add(y.url);
+        }
+      }
+    } else if (!t && liste.length === 0) {
+      liste = [...YEDEK_RADYOLAR];
+    }
+
+    radyolar = liste;
+    if (aktifSekme === 'radyo') {
+      $('sonucSayac').textContent = radyolar.length + ' Radyo';
+      radyoListeCiz();
+    }
+    $('aramaBilgi').textContent = radyolar.length
+      ? `${radyolar.length} radyo bulundu${t ? ` ("${t}")` : ''}. Dinlemek için dokunun.`
+      : `"${t}" için radyo bulunamadı.`;
+  } catch (_) {
+    if (n !== radyoIstekNo) return;
+    const kSade = sadeTR(t);
+    radyolar = t
+      ? YEDEK_RADYOLAR.filter(r => sadeTR(r.ad).includes(kSade) || sadeTR(r.etiket).includes(kSade))
+      : [...YEDEK_RADYOLAR];
+    if (aktifSekme === 'radyo') {
+      $('sonucSayac').textContent = radyolar.length + ' Radyo';
+      radyoListeCiz();
+    }
+    if (!sessizMod) {
+      $('aramaBilgi').textContent = radyolar.length
+        ? `Çevrimdışı/yedek listeden ${radyolar.length} radyo gösteriliyor.`
+        : 'Radyo servisine ulaşılamadı.';
+    }
+  }
+}
+
+function radyoKartOlustur(r, idx, kaynakDizi) {
+  const aktifMi = aktifRadyo && ((aktifRadyo.id && r.id && aktifRadyo.id === r.id) || aktifRadyo.url === r.url);
+  const favMi = radyoFavoriMi(r);
+
+  const sar = document.createElement('div');
+  sar.className = 'kayitKart' + (aktifMi ? ' aktif' : '');
+
+  const solTikla = document.createElement('button');
+  solTikla.type = 'button';
+  solTikla.style.cssText = 'display:flex; align-items:center; gap:12px; flex:1; min-width:0; background:none; border:none; color:inherit; text-align:left; cursor:pointer;';
+
+  const ikon = document.createElement('div');
+  ikon.className = 'kayitKapak';
+  if (r.kapak) {
+    const img = document.createElement('img');
+    img.src = r.kapak;
+    img.alt = r.ad;
+    img.loading = 'lazy';
+    img.style.cssText = 'width:100%; height:100%; object-fit:contain; border-radius:8px;';
+    img.onerror = () => { img.remove(); ikon.textContent = '📻'; };
+    ikon.append(img);
+  } else {
+    ikon.textContent = '📻';
+  }
+
+  const detay = document.createElement('div');
+  detay.className = 'kayitDetay';
+  const baslik = document.createElement('div');
+  baslik.className = 'kayitBaslik';
+  baslik.textContent = r.ad || 'Radyo İstasyonu';
+  const alt = document.createElement('div');
+  alt.className = 'kayitAlt';
+  alt.textContent = [r.ulke, r.etiket].filter(Boolean).join(' · ') || 'Canlı Radyo';
+
+  detay.append(baslik, alt);
+  solTikla.append(ikon, detay);
+  solTikla.addEventListener('click', () => radyoCal(r, idx, kaynakDizi));
+
+  const favBtn = document.createElement('button');
+  favBtn.type = 'button';
+  favBtn.className = 'kartFavBtn';
+  favBtn.title = favMi ? 'Radyo favorilerinden çıkar' : 'Radyo favorilerine ekle';
+  favBtn.textContent = favMi ? '★' : '☆';
+  favBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    radyoFavoriAcKapat(r);
+  });
+
+  sar.append(solTikla, favBtn);
+  return sar;
+}
+
+function radyoListeCiz() {
+  const liste = $('sonucListe');
+  liste.replaceChildren();
+  $('sonucSayac').textContent = radyolar.length + ' Radyo';
+
+  if (!radyolar.length) {
+    liste.innerHTML = '<div class="durumMetin" style="padding:12px;">Radyo adını yazmaya başlayın veya hazır etiketlerden birini seçin.</div>';
+    return;
+  }
+
+  radyolar.forEach((r, idx) => {
+    liste.append(radyoKartOlustur(r, idx, radyolar));
+  });
+}
+
+function radyoFavoriListeCiz() {
+  const liste = $('sonucListe');
+  liste.replaceChildren();
+  $('sonucSayac').textContent = radyoFavorileri.length + ' Radyo Fav';
+
+  if (!radyoFavorileri.length) {
+    liste.innerHTML = '<div class="durumMetin" style="padding:12px;">Henüz favori radyo yok. Radyo listesindeki ☆ simgesine veya çalma ekranındaki kalbe dokunun.</div>';
+    return;
+  }
+
+  radyoFavorileri.forEach((r, idx) => {
+    liste.append(radyoKartOlustur(r, idx, radyoFavorileri));
+  });
+}
+
+async function radyoCal(r, idx = -1, listeKaynak = radyolar) {
+  if (!r || !r.url) return;
+  aktifRadyo = r;
+  radyoNo = idx;
+  secili = -1;
+  parcalar = [];
+  $('parcaSayac').textContent = 'Canlı Radyo';
+  $('parcaAlan').innerHTML = `<div class="durumMetin" style="padding:12px;">📻 <strong>${r.ad}</strong> canlı yayını çalıyor.</div>`;
+
+  eqBaslatVeBagla();
+  sesOynatici.src = r.url;
+  sesUygula();
+  $('simdiCalan').textContent = '📻 ' + r.ad;
+  $('kayitSanatci').textContent = [r.ulke, r.etiket].filter(Boolean).join(' · ') || 'Canlı Radyo Yayını';
+  $('gecenSure').textContent = 'CANLI';
+  $('toplamSure').textContent = '∞';
+  $('sureKaydirac').value = 0;
+
+  kapakGoster(r.kapak || '', 'radyo');
+
+  $('arsivBag').style.display = 'none';
+  favoriButonGuncelle();
+  ssBilgiGuncelle();
+
+  if (aktifSekme === 'radyo') radyoListeCiz();
+  if (aktifSekme === 'radyoFav') radyoFavoriListeCiz();
+
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: r.ad,
+      artist: $('kayitSanatci').textContent,
+      album: 'HALİL KILIÇ · Canlı Radyo',
+      artwork: r.kapak ? [{ src: r.kapak, sizes: '256x256', type: 'image/png' }] : []
+    });
+  }
+
+  try {
+    await sesOynatici.play();
+  } catch (e) {
+    if (e.name !== 'AbortError') bildir('Radyo yayını için Oynat tuşuna dokunun');
+  }
+}
+
+/* ===== Şarkı Favorileri ===== */
 function favoriButonGuncelle() {
+  $('favSayac').textContent = favoriler.length;
+  $('radyoFavSayac').textContent = radyoFavorileri.length;
+
+  if (aktifRadyo) {
+    $('favEkleBtn').textContent = radyoFavoriMi(aktifRadyo) ? '★' : '☆';
+    $('favEkleBtn').title = radyoFavoriMi(aktifRadyo) ? 'Radyo favorilerinden çıkar' : 'Radyo favorilerine ekle';
+    return;
+  }
+
   const aktifParca = parcalar[secili];
   $('favEkleBtn').textContent = (aktifParca && favoriler.some(f => f.url === aktifParca.url)) ? '★' : '☆';
-  $('favSayac').textContent = favoriler.length;
+  $('favEkleBtn').title = 'Şarkı favorilerine ekle';
 }
 
 function favoriAcKapat() {
+  if (aktifRadyo) {
+    radyoFavoriAcKapat(aktifRadyo);
+    return;
+  }
   const aktifParca = parcalar[secili];
-  if (!aktifParca) return bildir('Önce bir şarkı çalın');
+  if (!aktifParca) return bildir('Önce bir şarkı veya radyo seçin');
   const idx = favoriler.findIndex(f => f.url === aktifParca.url);
   if (idx >= 0) {
     favoriler.splice(idx, 1);
-    bildir('Favorilerden çıkarıldı');
+    bildir('Şarkı favorilerden çıkarıldı');
   } else {
     favoriler.unshift({
       ad: aktifParca.ad,
@@ -1816,7 +2133,7 @@ function favoriAcKapat() {
       sure: aktifParca.sure,
       sanatci: metinTemizle($('kayitSanatci').textContent)
     });
-    bildir('Favorilere eklendi ★');
+    bildir('Şarkı favorilere eklendi ★');
   }
   localStorage.setItem('tesla_fav_v1', JSON.stringify(favoriler));
   favoriButonGuncelle();
@@ -1826,7 +2143,7 @@ function favoriAcKapat() {
 function favoriListeCiz() {
   const liste = $('sonucListe');
   liste.replaceChildren();
-  $('sonucSayac').textContent = favoriler.length + ' Favori';
+  $('sonucSayac').textContent = favoriler.length + ' Şarkı Fav';
 
   if (!favoriler.length) {
     liste.innerHTML = '<div class="durumMetin" style="padding:12px;">Henüz favori şarkı yok. Çalan şarkının yanındaki ☆ simgesine dokunun.</div>';
@@ -1843,6 +2160,7 @@ function favoriListeCiz() {
         <div class="kayitAlt">${metinTemizle(f.sanatci) || 'Favori'} ${f.sure ? '· ' + f.sure : ''}</div>
       </div>`;
     btn.addEventListener('click', () => {
+      aktifRadyo = null;
       parcalar = favoriler.map(item => ({ ad: metinTemizle(item.ad), url: item.url, sure: item.sure }));
       $('parcaSayac').textContent = parcalar.length + ' Parça';
       parcaCiz();
@@ -1852,16 +2170,57 @@ function favoriListeCiz() {
   });
 }
 
+function oneriEtiketleriniGuncelle(sekme) {
+  const kutu = $('oneriEtiketler');
+  if (sekme === 'radyo') {
+    kutu.innerHTML = `
+      <button type="button" class="oneriBtn" data-rq="">Tümü</button>
+      <button type="button" class="oneriBtn" data-rq="slow">Slow</button>
+      <button type="button" class="oneriBtn" data-rq="pop">Pop</button>
+      <button type="button" class="oneriBtn" data-rq="arabesk">Arabesk</button>
+      <button type="button" class="oneriBtn" data-rq="haber">Haber</button>`;
+    kutu.querySelectorAll('.oneriBtn').forEach(b => {
+      b.addEventListener('click', () => radyoAra(b.dataset.rq, false));
+    });
+  } else {
+    kutu.innerHTML = `
+      <button type="button" class="oneriBtn" data-q="Seni Yazdım Kalbime">Seni Yazdım Kalbime</button>
+      <button type="button" class="oneriBtn" data-q="Barış Manço">Barış Manço</button>
+      <button type="button" class="oneriBtn" data-q="Cem Karaca">Cem Karaca</button>
+      <button type="button" class="oneriBtn" data-q="Sezen Aksu">Sezen Aksu</button>
+      <button type="button" class="oneriBtn" data-q="Neşet Ertaş">Neşet Ertaş</button>`;
+    kutu.querySelectorAll('.oneriBtn').forEach(b => {
+      b.addEventListener('click', () => araBul(b.dataset.q, false));
+    });
+  }
+}
+
 function sekmeDegis(sekme) {
   aktifSekme = sekme;
   $('sekmeArama').classList.toggle('aktif', sekme === 'arama');
+  $('sekmeRadyo').classList.toggle('aktif', sekme === 'radyo');
   $('sekmeFavori').classList.toggle('aktif', sekme === 'favori');
-  $('aramaKontrolBolumu').style.display = sekme === 'arama' ? 'flex' : 'none';
+  $('sekmeRadyoFav').classList.toggle('aktif', sekme === 'radyoFav');
+
+  const aramaBolumu = $('aramaKontrolBolumu');
   if (sekme === 'arama') {
+    aramaBolumu.style.display = 'flex';
+    $('aramaGiris').placeholder = 'BÜYÜK / küçük fark etmez · Şarkı veya sanatçı...';
+    oneriEtiketleriniGuncelle('arama');
     $('sonucSayac').textContent = sonuclar.length + ' Kayıt';
     sonucCiz();
-  } else {
+  } else if (sekme === 'radyo') {
+    aramaBolumu.style.display = 'flex';
+    $('aramaGiris').placeholder = 'Radyo adı yazın · Yazarken anında arar...';
+    oneriEtiketleriniGuncelle('radyo');
+    if (!radyolar.length) radyoAra($('aramaGiris').value.trim(), true);
+    else radyoListeCiz();
+  } else if (sekme === 'favori') {
+    aramaBolumu.style.display = 'none';
     favoriListeCiz();
+  } else if (sekme === 'radyoFav') {
+    aramaBolumu.style.display = 'none';
+    radyoFavoriListeCiz();
   }
 }
 
@@ -1889,6 +2248,7 @@ async function kayitAc(i) {
   if (!v) return;
   const n = ++yuklemeNo;
   kayitNo = i;
+  aktifRadyo = null;
   if (aktifSekme === 'arama') sonucCiz();
   $('parcaAlan').innerHTML = '<div class="durumMetin" style="padding:12px;">Şarkılar yükleniyor...</div>';
 
@@ -1907,11 +2267,7 @@ async function kayitAc(i) {
     $('kayitSanatci').textContent = altBilgi || 'HALİL KILIÇ · Müzik Arşivi';
     ssBilgiGuncelle();
 
-    const kapakImg = $('kapak');
-    kapakImg.src = 'https://archive.org/services/img/' + encodeURIComponent(v.identifier);
-    kapakImg.style.display = 'block';
-    $('simgeYedek').style.display = 'none';
-    kapakImg.onerror = () => { kapakImg.style.display = 'none'; $('simgeYedek').style.display = 'block'; };
+    kapakGoster('https://archive.org/services/img/' + encodeURIComponent(v.identifier), 'kapak');
 
     const bag = $('arsivBag');
     bag.href = 'https://archive.org/details/' + encodeURIComponent(v.identifier);
@@ -1947,6 +2303,7 @@ function parcaCiz() {
 async function cal(i) {
   const p = parcalar[i];
   if (!p) return;
+  aktifRadyo = null;
   secili = i;
   eqBaslatVeBagla();
   sesOynatici.src = p.url;
@@ -1978,9 +2335,14 @@ async function cal(i) {
 
 function oynatDurdur() {
   eqBaslatVeBagla();
+  if (aktifRadyo) {
+    if (sesOynatici.paused) sesOynatici.play().catch(() => bildir('Radyo yayını başlatılamadı'));
+    else sesOynatici.pause();
+    return;
+  }
   if (secili < 0) {
     if (parcalar.length > 0) cal(0);
-    else bildir('Önce bir kayıt seçin');
+    else bildir('Önce bir kayıt veya radyo seçin');
     return;
   }
   if (sesOynatici.paused) sesOynatici.play().catch(() => bildir('Ses başlatılamadı'));
@@ -1988,6 +2350,12 @@ function oynatDurdur() {
 }
 
 function parcaDegistir(yon) {
+  if (aktifRadyo && radyolar.length > 1) {
+    const baz = radyoNo >= 0 ? radyoNo : 0;
+    const sonrakiRadyo = (baz + yon + radyolar.length) % radyolar.length;
+    radyoCal(radyolar[sonrakiRadyo], sonrakiRadyo, radyolar);
+    return;
+  }
   if (!parcalar.length) return bildir('Önce bir kayıt seçin');
   if (karisik && parcalar.length > 1) {
     let r;
@@ -2018,18 +2386,35 @@ function sesAyarla(fark) {
 }
 
 /* ===== Olay Dinleyicileri ===== */
-$('bulDugme').addEventListener('click', () => araBul(undefined, false));
+$('bulDugme').addEventListener('click', () => {
+  if (aktifSekme === 'radyo') radyoAra(undefined, false);
+  else araBul(undefined, false);
+});
+
 $('aramaGiris').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     clearTimeout(canliAramaZamanlayici);
-    araBul(undefined, false);
+    if (aktifSekme === 'radyo') radyoAra(undefined, false);
+    else araBul(undefined, false);
   }
 });
 
 $('aramaGiris').addEventListener('input', () => {
   clearTimeout(canliAramaZamanlayici);
-  if (!ayarlar.canliArama) return;
   const deger = $('aramaGiris').value.trim();
+
+  if (aktifSekme === 'radyo') {
+    if (!deger) {
+      canliAramaZamanlayici = setTimeout(() => radyoAra('', true), 250);
+      return;
+    }
+    canliAramaZamanlayici = setTimeout(() => {
+      radyoAra(deger, true);
+    }, 300);
+    return;
+  }
+
+  if (!ayarlar.canliArama) return;
   if (deger.length < 3) return;
   canliAramaZamanlayici = setTimeout(() => {
     araBul(undefined, true);
@@ -2040,6 +2425,10 @@ $('temizleDugme').addEventListener('click', () => {
   clearTimeout(canliAramaZamanlayici);
   ++istekNo;
   $('aramaGiris').value = '';
+  if (aktifSekme === 'radyo') {
+    radyoAra('', true);
+    return;
+  }
   sonuclar = [];
   kayitNo = -1;
   $('sonucSayac').textContent = '0 Kayıt';
@@ -2047,9 +2436,10 @@ $('temizleDugme').addEventListener('click', () => {
   $('aramaBilgi').textContent = 'Arama temizlendi.';
 });
 
-document.querySelectorAll('.oneriBtn').forEach(b => b.addEventListener('click', () => araBul(b.dataset.q, false)));
 $('sekmeArama').addEventListener('click', () => sekmeDegis('arama'));
+$('sekmeRadyo').addEventListener('click', () => sekmeDegis('radyo'));
 $('sekmeFavori').addEventListener('click', () => sekmeDegis('favori'));
+$('sekmeRadyoFav').addEventListener('click', () => sekmeDegis('radyoFav'));
 $('favEkleBtn').addEventListener('click', favoriAcKapat);
 
 $('oynatDugme').addEventListener('click', oynatDurdur);
@@ -2109,6 +2499,7 @@ $('sesArtirDugme').addEventListener('click', () => sesAyarla(10));
 $('sesKaydirac').addEventListener('input', e => { ses = Number(e.target.value); sessiz = ses === 0; sesUygula(); });
 
 sesOynatici.addEventListener('timeupdate', () => {
+  if (aktifRadyo) return;
   if (surukleniyor || !Number.isFinite(sesOynatici.duration)) return;
   $('sureKaydirac').value = (sesOynatici.currentTime / sesOynatici.duration) * 100 || 0;
   $('gecenSure').textContent = sureFormat(sesOynatici.currentTime);
@@ -2116,16 +2507,18 @@ sesOynatici.addEventListener('timeupdate', () => {
 });
 $('sureKaydirac').addEventListener('input', () => { surukleniyor = true; });
 $('sureKaydirac').addEventListener('change', () => {
-  if (Number.isFinite(sesOynatici.duration)) sesOynatici.currentTime = ($('sureKaydirac').value / 100) * sesOynatici.duration;
+  if (!aktifRadyo && Number.isFinite(sesOynatici.duration)) {
+    sesOynatici.currentTime = ($('sureKaydirac').value / 100) * sesOynatici.duration;
+  }
   surukleniyor = false;
 });
 sesOynatici.addEventListener('play', () => { $('oynatDugme').textContent = '⏸'; ssBilgiGuncelle(); cubukAnimasyonunuBaslat(); });
 sesOynatici.addEventListener('pause', () => { $('oynatDugme').textContent = '▶'; ssBilgiGuncelle(); });
-sesOynatici.addEventListener('ended', () => { if (!tekrar) parcaDegistir(1); });
+sesOynatici.addEventListener('ended', () => { if (!aktifRadyo && !tekrar) parcaDegistir(1); });
 sesOynatici.addEventListener('error', () => {
   if (sesOynatici.getAttribute('src')) {
-    bildir('Parça açılamadı, sonrakine geçiliyor...');
-    setTimeout(() => parcaDegistir(1), 1200);
+    bildir(aktifRadyo ? 'Radyo yayınına bağlanılamadı' : 'Parça açılamadı, sonrakine geçiliyor...');
+    if (!aktifRadyo) setTimeout(() => parcaDegistir(1), 1200);
   }
 });
 
@@ -2152,6 +2545,7 @@ function turkceFiltreDegistir() {
   ayarlar.yalnizTurkce = !ayarlar.yalnizTurkce;
   ayarlariUygula();
   bildir(ayarlar.yalnizTurkce ? 'Yalnızca Türkçe arama açık' : 'Tüm diller açık');
+  if (aktifSekme === 'radyo') radyoAra($('aramaGiris').value.trim(), true);
 }
 $('ayarTurkceBtn').addEventListener('click', turkceFiltreDegistir);
 $('hizliTurkceRozet').addEventListener('click', turkceFiltreDegistir);
@@ -2188,7 +2582,8 @@ function saatVeTarihGuncelle() {
 
 saatVeTarihGuncelle();
 setInterval(saatVeTarihGuncelle, 1000);
-$('favSayac').textContent = favoriler.length;
+oneriEtiketleriniGuncelle('arama');
+favoriButonGuncelle();
 inceCubuklariHazirla();
 eqDegerleriUygula();
 ayarlariUygula();
