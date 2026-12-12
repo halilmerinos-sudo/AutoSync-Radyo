@@ -6,17 +6,15 @@
 <meta name="theme-color" content="#0b1426">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
-<meta name="app-version" content="2026.11.27.28">
+<meta name="app-version" content="2026.12.12.01">
 <script>
 // Kendini güncelleme: kayıtlı (indirilmiş) sürüm bu dosyadakinden yeniyse onu çalıştırır; açılmazsa 9 sn sonra eski sürüme döner.
-window.__musicStandalone = true;
 window.HKHasMusic = function(html){try { const doc = new DOMParser().parseFromString(html,'text/html'); return !!(doc.getElementById('wsMuzik') && doc.getElementById('sesOynatici') && doc.getElementById('aramaGiris')); } catch(e){return false;} };
 window.HKVersionCompare = function(a,b){
   var x=String(a).split(/[.\-]/), y=String(b).split(/[.\-]/);
   for(var i=0;i<Math.max(x.length,y.length);i++){var p=Number(x[i]||0),q=Number(y[i]||0);if(!isFinite(p)||!isFinite(q))return String(a).localeCompare(String(b));if(p!==q)return p>q?1:-1;}return 0;
 };
 (function(){
-  if (window.__musicStandalone) { window.__appBoot = {builtin:'2026.11.27.28',source:'bağımsız müzik'}; return; }
   try {
     var ls = window.localStorage, ss = window.sessionStorage, m = document.querySelector('meta[name=app-version]'), cur = m ? m.content : '0';
     window.__appBoot = {builtin: cur, source: 'yerleşik'};
@@ -49,7 +47,7 @@ window.HKVersionCompare = function(a,b){
   } catch (e) {}
 })();
 </script>
-<title>HALİL KILIÇ · Bağımsız Müzik — İnce Renkli Ekolayzır</title>
+<title>HALİL KILIÇ · Medya Merkezi — TV, Radyo ve Müzik</title>
 <script>
 // Tema: sayfa çizilmeden önce uygula (titreme olmasın)
 (function(){ try { var ok = {night:1,dark:1,light:1,tesla:1,cyber:1,ahsap:1,gunduz:1}, ls = window.localStorage;
@@ -1802,7 +1800,6 @@ HK.setTema = function(k, say){
 HK.nextTema = function(say){ var i = 0; HK.themes.forEach(function(x, n){ if (x.k === HK.tema()) i = n; }); HK.setTema(HK.themes[(i + 1) % HK.themes.length].k, say); };
 /* çalışma alanı: TV & Radyo / Müzik */
 HK.showWs = function(n){
-  if (window.__musicStandalone && n === 'tv') { if (window.top !== window) window.top.location.href = 'index.html'; else window.open('index.html','_blank','noopener'); return; }
   if (n !== 'tv' && n !== 'muzik') n = 'muzik';
   HK.ws = n; LS.set('halil_ws', n);
   document.getElementById('wsTv').hidden = n !== 'tv';
@@ -2525,7 +2522,6 @@ async function fetchRemote(onProg){
   throw lastErr;
 }
 async function checkUpdate(manual, noApply){
-  if (window.__musicStandalone) { if (manual) updMsg('Bağımsız müzik dosyası korunuyor. TV güncellemesini ana index.html dosyasında yapın.'); return null; }
   if (!UPD.url) { if (manual) updMsg('Önce güncelleme adresini girin.'); return null; }
   if (!online) { if (manual) updMsg('İnternet bağlantısı yok.'); return null; }
   if (updBusy) { if (manual) updMsg('Bir kontrol zaten sürüyor. Tamamlanmasını bekleyin.'); return null; }
@@ -2538,7 +2534,7 @@ async function checkUpdate(manual, noApply){
       updMsg('⬇ Yeni sürüm indirildi: ' + r.ver + ' (şu an: ' + APP_VERSION + ').');
       if (UPD.apply && !noApply) {
         if (video.paused && !HK.call('isMusicPlaying')) { setProg(100, '✅ ' + r.ver + ' indirildi, yükleniyor…', true); setTimeout(() => applyUpdate(false), 800); return r; }
-        updMsg('Müzik çalıyor: yüklemek için durdurup "Yeni sürümü yükle"ye basın.');
+        updMsg('TV / radyo / müzik çalıyor: yüklemek için durdurup "Yeni sürümü yükle"ye basın.');
       }
       setProg(100, '✅ Yeni sürüm indirildi: ' + r.ver); return r;
     }
@@ -2580,7 +2576,7 @@ $('#u_check').onchange = () => { updRead(); if (UPD.check) checkUpdate(true, tru
 $('#u_apply').onchange = () => {                                                                                                                              // işaretleyince hemen uygula
   updRead();
   if (!UPD.apply) return updMsg('Otomatik uygulama kapatıldı.');
-  if (pendUpd) { if (video.paused && !HK.call('isMusicPlaying')) { updMsg('Yükleniyor…'); applyUpdate(true); } else updMsg('Müzik çalıyor: durdurunca "Yeni sürümü yükle"ye basın.'); }
+  if (pendUpd) { if (video.paused && !HK.call('isMusicPlaying')) { updMsg('Yükleniyor…'); applyUpdate(true); } else updMsg('TV / radyo / müzik çalıyor: durdurunca "Yeni sürümü yükle"ye basın.'); }
   else checkUpdate(true);
 };
 $('#updSave').onclick = () => { updRead(); updMsg('✅ Kaydedildi.'); };
@@ -2722,7 +2718,7 @@ render();
 try { const rl = JSON.parse(sessionStorage.getItem('halil_tv_runs') || '[]'); rl.push(APP_VERSION); sessionStorage.setItem('halil_tv_runs', JSON.stringify(rl.slice(-8))); } catch(e){}
 try { const rv = localStorage.getItem('halil_tv_reverted'); if (rv) { localStorage.removeItem('halil_tv_reverted'); LS.set('halil_tv_bad', rv); setTimeout(() => toast('⚠ Güncelleme (' + rv + ') açılamadı, önceki sürüme dönüldü.', 7000), 1200); logEv('güncelleme-geri', rv); } } catch(e){}
 if (LS.get('halil_tv_bad') === APP_VERSION) LS.set('halil_tv_bad', '');
-if (!window.__musicStandalone) updAuto();
+updAuto();
 
 })();
 </script>
@@ -3699,7 +3695,7 @@ ayarlariUygula();
 })();
 </script>
 <script>
-(function(){ if (window.__HKBootReplacing) return; var w = null; try { w = localStorage.getItem('halil_ws'); } catch (e) {} HK.showWs(window.__musicStandalone ? 'muzik' : (w === 'tv' ? 'tv' : 'muzik')); window.__ready = true; try { localStorage.removeItem('halil_tv_booting'); } catch(e){} })();
+(function(){ if (window.__HKBootReplacing) return; var w = null; try { w = localStorage.getItem('halil_ws'); } catch (e) {} HK.showWs(w === 'tv' ? 'tv' : 'muzik'); window.__ready = true; try { localStorage.removeItem('halil_tv_booting'); } catch(e){} })();
 </script>
 </body>
 </html>
