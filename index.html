@@ -6,33 +6,50 @@
 <meta name="theme-color" content="#0b1426">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
-<meta name="app-version" content="2026.12.08.01">
+<meta name="app-version" content="2026.11.27.28">
 <script>
 // Kendini güncelleme: kayıtlı (indirilmiş) sürüm bu dosyadakinden yeniyse onu çalıştırır; açılmazsa 9 sn sonra eski sürüme döner.
+window.__musicStandalone = true;
+window.HKHasMusic = function(html){try { const doc = new DOMParser().parseFromString(html,'text/html'); return !!(doc.getElementById('wsMuzik') && doc.getElementById('sesOynatici') && doc.getElementById('aramaGiris')); } catch(e){return false;} };
+window.HKVersionCompare = function(a,b){
+  var x=String(a).split(/[.\-]/), y=String(b).split(/[.\-]/);
+  for(var i=0;i<Math.max(x.length,y.length);i++){var p=Number(x[i]||0),q=Number(y[i]||0);if(!isFinite(p)||!isFinite(q))return String(a).localeCompare(String(b));if(p!==q)return p>q?1:-1;}return 0;
+};
 (function(){
+  if (window.__musicStandalone) { window.__appBoot = {builtin:'2026.11.27.28',source:'bağımsız müzik'}; return; }
   try {
     var ls = window.localStorage, ss = window.sessionStorage, m = document.querySelector('meta[name=app-version]'), cur = m ? m.content : '0';
     window.__appBoot = {builtin: cur, source: 'yerleşik'};
     var done = ss.getItem('halil_tv_bootdone');
+    // Tek seferlik geçiş: eski yüksek sürüm önbelleği .29 güncellemesini engellemesin.
+    if (!done && ls.getItem('halil_tv_eq28_transition') !== '1') {
+      var cachedVer = ls.getItem('halil_tv_app_ver') || '0';
+      if (HKVersionCompare(cachedVer, '2026.11.27.29') > 0) {
+        ['halil_tv_app_html','halil_tv_app_ver','halil_tv_booting'].forEach(function(k){ls.removeItem(k);});
+      }
+      if (ls.getItem('halil_tv_bad') === '2026.11.27.29') ls.removeItem('halil_tv_bad');
+      ls.setItem('halil_tv_eq28_transition','1');
+    }
     if (done) {                                                           // bu belge indirilmiş sürüm olarak yazıldı: yalnızca açılış gözcüsünü kur
-      ss.removeItem('halil_tv_bootdone'); window.__appBoot.source = 'güncelleme ' + done;
+      window.__HKBootReplacing = false; window.__ready = false; ss.removeItem('halil_tv_bootdone'); window.__appBoot.source = 'güncelleme ' + done;
       setTimeout(function(){ if (!window.__ready) { try { ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); ls.removeItem('halil_tv_booting'); ls.setItem('halil_tv_reverted', done); } catch (e) {} location.reload(); } }, 9000);
       return;
     }
     var html = ls.getItem('halil_tv_app_html'), ver = ls.getItem('halil_tv_app_ver') || '';
+    if (html && !window.HKHasMusic(html)) { ['halil_tv_app_html','halil_tv_app_ver','halil_tv_booting'].forEach(function(k){ls.removeItem(k);}); ss.removeItem('halil_tv_bootdone'); html = null; ver = ''; }
     if (html && ls.getItem('halil_tv_booting')) {                          // önceki güncelleme açılışı tamamlanamadı
       ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); ls.removeItem('halil_tv_booting'); ls.setItem('halil_tv_reverted', ver); return;
     }
-    if (html && ver > cur && html.indexOf('window.__ready = true') > 0 && html.indexOf('id="wsMuzik"') > 0) {
+    if (html && HKVersionCompare(ver, cur) > 0 && html.indexOf('window.__ready = true') > 0 && html.indexOf('id="app"') > 0 && html.indexOf('id="video"') > 0 && window.HKHasMusic(html)) {
       ls.setItem('halil_tv_booting', String(Date.now())); ss.setItem('halil_tv_bootdone', ver);
-      document.write('<!--');                                             // bu belgenin geri kalanını (yerleşik uygulamayı) yorum satırı yapar: çalışmaz
+      window.__HKBootReplacing = true;                                             // yerleşik modüller atlanır; yeni belge ayrıştırma tamamlanınca tek kez açılır
       window.addEventListener('DOMContentLoaded', function(){ setTimeout(function(){ document.open(); document.write(html); document.close(); }, 0); });
-    } else if (html && html.indexOf('id="wsMuzik"') < 0) { ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); ls.removeItem('halil_tv_booting'); }   // eski (tek başına TV) sürümü temizle
-    else if (html && ver < cur) { ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); }   // bu dosya daha yeni: eski indirmeyi temizle
+    } else if (html && (html.indexOf('id="app"') < 0 || html.indexOf('id="video"') < 0)) { ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); ls.removeItem('halil_tv_booting'); }   // eski (tek başına TV) sürümü temizle
+    else if (html && HKVersionCompare(ver, cur) < 0) { ls.removeItem('halil_tv_app_html'); ls.removeItem('halil_tv_app_ver'); }   // bu dosya daha yeni: eski indirmeyi temizle
   } catch (e) {}
 })();
 </script>
-<title>HALİL KILIÇ · Medya Merkezi — Müzik · Canlı TV · Radyo</title>
+<title>HALİL KILIÇ · Bağımsız Müzik — İnce Renkli Ekolayzır</title>
 <script>
 // Tema: sayfa çizilmeden önce uygula (titreme olmasın)
 (function(){ try { var ok = {night:1,dark:1,light:1,tesla:1,cyber:1,ahsap:1,gunduz:1}, ls = window.localStorage;
@@ -1305,6 +1322,45 @@ html.kbopen #wsMuzik{padding-bottom:var(--kbh,260px)}
 .genelSatir{display:flex;flex-wrap:wrap;gap:8px}
 #wsTv .brand{flex:0 1 auto}
 #wsTv .modeTabs{margin-right:auto}
+
+/* 2026.12.12.01 — mevcut yerleşimi koruyan okunaklı görünüm */
+button{transition:background-color .15s,border-color .15s;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+button:disabled{cursor:wait;opacity:.55}
+html[data-tema="tesla"]{--mu:#a6afc2;--soluk:#a6afc2;--ln:#384053;--cizgi:#384053}
+.status,.durumMetin,.note{line-height:1.5}
+.row,.kayitKart,.parcaKart{box-shadow:0 2px 8px #0002}
+.row.active,.kayitKart.aktif,.parcaKart.aktif{box-shadow:inset 3px 0 0 var(--a)}
+.list,.sonucListe,.parcaAlan{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+.tv{box-shadow:0 5px 20px #0003}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+#wsMuzik .panel{min-width:0;min-height:0}
+#wsMuzik .anaDuzen{grid-template-columns:minmax(0,1.25fr) 330px minmax(0,1.15fr)}
+@media(max-width:1050px){
+ #wsMuzik .anaDuzen{grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow-y:auto;grid-auto-rows:auto;align-content:start}
+ #wsMuzik .ortaPanel{min-height:500px}
+ #wsMuzik .solListePanel,#wsMuzik .sagParcaPanel{min-height:360px;height:360px}
+ #wsMuzik .aramaKutu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #aramaGiris{grid-column:1/-1;width:100%}
+ #wsMuzik .aramaKutu .tus{padding:0 10px;min-width:0;height:42px}
+}
+@media(max-width:600px){
+ #wsMuzik .anaDuzen{grid-template-columns:minmax(0,1fr);overflow-y:auto;grid-auto-rows:auto;align-content:start;padding:8px;gap:10px;touch-action:pan-y}
+ #wsMuzik .ortaPanel{grid-column:auto;min-height:590px}
+ #wsMuzik .solListePanel,#wsMuzik .sagParcaPanel{height:420px;min-height:420px}
+ #wsMuzik .ustBar{padding-left:10px;padding-right:10px;gap:8px}
+ #wsMuzik .ustSag{width:100%;flex-wrap:wrap;gap:6px}
+ #wsMuzik .ayarBtn{padding:0 10px;font-size:12px}
+ #wsMuzik .saatKutu{margin-left:auto;font-size:16px;min-width:44px}
+ body.surusModu #wsMuzik .anaDuzen{grid-template-columns:minmax(0,1fr)}
+ body.surusModu #wsMuzik .ortaPanel{padding:14px;min-height:540px}
+}
+
+/* İnce ve renkli ekolayzır — .29 yüklemeye uygun .28 hazırlık sürümü */
+#eqCubukAlan{height:40px;gap:2px;justify-content:center;padding:5px 8px 3px;contain:layout paint}
+#eqCubukAlan .eqInceCubuk{flex:0 0 2px;width:2px;min-width:2px;max-width:2px;border-radius:2px;opacity:1;box-shadow:none}
+@media(max-width:360px){#eqCubukAlan{gap:1px}}
 </style>
 </head>
 <body>
@@ -1716,6 +1772,7 @@ html.kbopen #wsMuzik{padding-bottom:var(--kbh,260px)}
 
 <script>
 (function(){
+if (window.__HKBootReplacing) return;
 'use strict';
 var LS = { get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set: function(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
 var HK = window.HK = { fn: {}, active: 'tv', ws: 'muzik', vol: 85, muted: false, trOnly: true, opt: { ms: true }, themes: [{k:'night',ad:'🌌 Gece Mavisi',c:'#0b1426'},{k:'dark',ad:'🌑 Koyu',c:'#070a12'},{k:'light',ad:'🌤 Açık',c:'#edf2f8'},{k:'tesla',ad:'🚗 Tesla Gece',c:'#0a0b0e'},{k:'cyber',ad:'🌃 Cyber Neon',c:'#070510'},{k:'ahsap',ad:'🪵 Klasik Ahşap',c:'#0f0b08'},{k:'gunduz',ad:'☀️ Gündüz',c:'#e9edf4'}], _v: [], _t: [], _tr: [] };
@@ -1745,6 +1802,7 @@ HK.setTema = function(k, say){
 HK.nextTema = function(say){ var i = 0; HK.themes.forEach(function(x, n){ if (x.k === HK.tema()) i = n; }); HK.setTema(HK.themes[(i + 1) % HK.themes.length].k, say); };
 /* çalışma alanı: TV & Radyo / Müzik */
 HK.showWs = function(n){
+  if (window.__musicStandalone && n === 'tv') { if (window.top !== window) window.top.location.href = 'index.html'; else window.open('index.html','_blank','noopener'); return; }
   if (n !== 'tv' && n !== 'muzik') n = 'muzik';
   HK.ws = n; LS.set('halil_ws', n);
   document.getElementById('wsTv').hidden = n !== 'tv';
@@ -1759,12 +1817,13 @@ HK.setTema(HK.tema());
 </script>
 <script>
 (function(){
+if (window.__HKBootReplacing) return;
 
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold = t => String(t == null ? '' : t).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/\s+/g, ' ').trim();
-const LS = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
+const LS = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } } };
 const video = $('#video'), tv = $('#tv'), search = $('#search');
 /* ---- Tanı kaydı: hatalar, ağ ve oynatma olayları (bir sonraki açılışta da okunabilir) ---- */
 // Düşük bellekli araç ekranı (örn. 2 GB, Android WebView): uzak logoları yükleme, ağır işleri azalt
@@ -1773,7 +1832,7 @@ const OPT = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('hali
 HK.opt = OPT;
 const saveOpt = () => { try { localStorage.setItem('halil_tv_opts', JSON.stringify(OPT)); } catch(e){} };
 const T_OPEN = Date.now(), LOGS = [];
-const PREVLOG = (() => { try { return JSON.parse(localStorage.getItem('halil_tv_log') || '[]'); } catch(e) { return []; } })();
+const PREVLOG = (() => { try { const a = JSON.parse(localStorage.getItem('halil_tv_log') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(-30) : []; } catch(e) { return []; } })();
 const hostOf = u => { try { return new URL(u, location.href).host || String(u).slice(0, 40); } catch(e) { return String(u).slice(0, 40); } };
 function logEv(k, m){
   LOGS.push(new Date().toTimeString().slice(0, 8) + ' ' + k + ': ' + String(m == null ? '' : m).slice(0, 150));
@@ -1823,11 +1882,11 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 ['keydown', 'keypress'].forEach(n => document.addEventListener(n, e => { if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') e.preventDefault(); }, true));
 
 const TYPE = {tv:{ico:'📺', l:'TV', c:'#36e4ff'}, radio:{ico:'📻', l:'RADYO', c:'#43f09b'}};
-let FAVS = []; try { const a = JSON.parse(LS.get('halil_tv_favs_v3') || LS.get('halil_tv_favs_v2') || '[]'); if (Array.isArray(a)) FAVS = a.filter(f => f && (f.type === 'tv' || f.type === 'radio') && Array.isArray(f.src) && f.src.length); } catch(e){}
-const saveFavs = () => LS.set('halil_tv_favs_v3', JSON.stringify(FAVS));
+let FAVS = []; try { const a = JSON.parse(LS.get('halil_tv_favs_v3') || LS.get('halil_tv_favs_v2') || '[]'); if (Array.isArray(a)) FAVS = a.filter(f => f && typeof f.id === 'string' && typeof f.name === 'string' && (f.type === 'tv' || f.type === 'radio') && Array.isArray(f.src)).map(f => ({...f, src:f.src.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 8)})).filter(f => f.src.length); } catch(e){}
+const saveFavs = () => { const ok = LS.set('halil_tv_favs_v3', JSON.stringify(FAVS)); if (!ok) toast('Favori bu oturumda eklendi, ancak kaydedilemedi. Depolama iznini ve boş alanı kontrol edin.', 5500); return ok; };
 const deadIds = new Set();
 let hls = null, current = null, srcIdx = 0, token = 0, queue = [], qIdx = 0, res = [], sections = [];
-let mode = 'tv', sTok = 0, online = navigator.onLine !== false;
+let mode = 'tv', sTok = 0, online = null, wantTvPlay = false, streamTimer = 0, stallTimer = 0;
 let trList = null, myList = null; const catCache = {};
 
 function toast(m, ms){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms || 2600); }
@@ -1854,15 +1913,15 @@ const getJSON = async (url, ms) => JSON.parse(await getText(url, ms));
 const tick = () => { const n = new Date(); $('#clock').textContent = n.toTimeString().slice(0, 5); $('#date').textContent = n.toLocaleDateString('tr-TR'); };
 tick(); setInterval(tick, 1000);
 function setOnline(v){
-  if (v === online) return; online = v; logEv('bağlantı', v ? 'çevrimiçi' : 'çevrimdışı');
+  if (v === online) return; const first = online === null; online = v; logEv('bağlantı', v ? 'çevrimiçi' : 'çevrimdışı');
   $('#net').classList.toggle('off', !v); $('#net').textContent = v ? 'ÇEVRİMİÇİ' : 'ÇEVRİMDIŞI'; $('#banner').classList.toggle('show', !v);
-  if (!v) { loading(false); toast('⚠ İnternet bağlantısı kesildi'); } else { toast('✅ Bağlantı geri geldi'); if (current && video.paused && HK.active === 'tv') loadStream(); }
+  if (!v) { loading(false); if (!first) toast('⚠ İnternet bağlantısı kesildi'); } else { if (!first) toast('✅ Bağlantı geri geldi'); if (wantTvPlay && current && HK.active === 'tv') loadStream(); }
 }
-window.addEventListener('online', () => setOnline(true)); window.addEventListener('offline', () => setOnline(false));
+window.addEventListener('online', () => setOnline(true)); window.addEventListener('offline', () => setOnline(false)); setOnline(navigator.onLine !== false);
 
 /* ---- Oynatma ---- */
 function destroy(){
-  token++;
+  token++; clearTimeout(streamTimer); clearTimeout(stallTimer); video.onerror = null;
   if (hls) { try { hls.destroy(); } catch(e){} hls = null; }
   try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e){}
   loading(false);
@@ -1885,14 +1944,15 @@ let skipDir = 0, skipLeft = 0;
 function playItem(it, list, i, keep){ if (!keep) skipDir = 0; if (list) { queue = list; qIdx = i; } current = it; try { LS.set('halil_tv_last', JSON.stringify(it)); } catch(e){} logEv('oynat', it.name + ' @ ' + hostOf(it.src && it.src[0] || '')); srcIdx = 0; showNow(); loadStream(); }
 function loadStream(){
   const it = current; if (!it || !it.src || !it.src.length) return;
-  HK.call('stopMusic'); HK.active = 'tv'; destroy(); const my = token;
+  HK.call('stopMusic'); HK.active = 'tv'; wantTvPlay = true; destroy(); const my = token;
   if (!online) { setPlaying(false); $('#live').textContent = 'BAĞLANTI YOK'; return toast('⚠ İnternet bağlantısı yok'); }
-  const url = it.src[srcIdx], fail = () => { if (my === token) { logEv('yayın-hata', it.name + ' @ ' + hostOf(url) + ' ' + memNow() + (video.error ? ' kod ' + video.error.code + (video.error.message ? ' ' + String(video.error.message).slice(0, 50) : '') : '')); tryNext(); } };
+  const url = it.src[srcIdx]; let failed = false; const fail = () => { if (my === token && !failed && wantTvPlay) { failed = true; logEv('yayın-hata', it.name + ' @ ' + hostOf(url) + ' ' + memNow() + (video.error ? ' kod ' + video.error.code + (video.error.message ? ' ' + String(video.error.message).slice(0, 50) : '') : '')); tryNext(); } };
   loading(true); $('#live').textContent = 'BAĞLANIYOR';
-  setTimeout(() => { if (my === token && video.paused && !video.currentTime) tryNext(); }, 20000);
-  if (/\.m3u8(\?|$)/i.test(url) && window.Hls && Hls.isSupported()) {
-    hls = new Hls(); hls.loadSource(url); hls.attachMedia(video);
-    hls.on(Hls.Events.MANIFEST_PARSED, () => { if (my === token) video.play().catch(() => {}); });
+  streamTimer = setTimeout(() => { if (my === token && wantTvPlay && (video.paused || video.readyState < 2)) fail(); }, 20000);
+  const start = () => video.play().catch(e => { if (my !== token || !wantTvPlay || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { clearTimeout(streamTimer); loading(false); wantTvPlay = false; setPlaying(false); $('#live').textContent = '▶ DOKUNUN'; toast('Oynat tuşuna dokunarak yayını başlatın'); } else fail(); });
+  if (/\.m3u8(\?|$)/i.test(url) && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
+    hls = new Hls({maxBufferLength:LITE ? 12 : 25, maxMaxBufferLength:LITE ? 20 : 45, backBufferLength:LITE ? 0 : 15, fragLoadingMaxRetry:2, manifestLoadingMaxRetry:2}); hls.loadSource(url); hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => { if (my === token) start(); });
     let rec = false;
     hls.on(Hls.Events.ERROR, (e, d) => {
       if (!d.fatal || my !== token) return;
@@ -1900,21 +1960,21 @@ function loadStream(){
       if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !rec) { rec = true; hls.recoverMediaError(); return; }
       fail();
     });
-  } else { video.src = url; video.play().catch(() => {}); }
-  video.onerror = fail; setPlaying(true);
+  } else { video.src = url; start(); }
+  video.onerror = fail; setPlaying(false);
 }
 function tryNext(){
   const it = current; if (!it) return;
   if (srcIdx < it.src.length - 1) { srcIdx++; return loadStream(); }
-  destroy(); setPlaying(false); $('#live').textContent = 'HATA'; deadIds.add(it.id); render();
+  destroy(); wantTvPlay = false; setPlaying(false); $('#live').textContent = 'HATA'; deadIds.add(it.id); render();
   toast('"' + it.name + '" açılamadı (yayın kapalı olabilir ya da biçimi bu tarayıcıda desteklenmiyor). Sonrakini deneyin.', 4500);
   if (skipDir && queue.length > 1) {
     if (skipLeft > 0) { skipLeft--; setTimeout(() => { if (current === it && !hls && !video.getAttribute('src')) step(skipDir, true); }, 800); }
     else toast('Art arda 5 kanal açılamadı. Bağlantıyı kontrol edin.', 4000);
   }
 }
-video.addEventListener('playing', () => { if (current) deadIds.delete(current.id); loading(false); setPlaying(true); $('#live').textContent = 'CANLI'; });
-video.addEventListener('waiting', () => { if (current) loading(true); });
+video.addEventListener('playing', () => { clearTimeout(streamTimer); clearTimeout(stallTimer); if (!wantTvPlay) { video.pause(); return; } if (current) deadIds.delete(current.id); loading(false); setPlaying(true); $('#live').textContent = 'CANLI'; });
+video.addEventListener('waiting', () => { if (!current || !wantTvPlay) return; loading(true); clearTimeout(stallTimer); const my = token; stallTimer = setTimeout(() => { if (my === token && wantTvPlay) tryNext(); }, 25000); });
 video.addEventListener('pause', () => { if (hls || video.getAttribute('src')) setPlaying(false); });
 function step(d, auto){
   if (!queue.length) { if (!FAVS.length) { toast('Önce bir kanal seçin ya da favori ekleyin'); return; } queue = FAVS; qIdx = current ? Math.max(0, FAVS.findIndex(f => f.id === current.id)) : (d > 0 ? -1 : 0); }
@@ -2073,7 +2133,7 @@ async function runSearch(){
   const q = search.value.trim(), my = ++sTok;
   if (!online) { $('#status').textContent = '⚠ İnternet bağlantısı yok'; return; }
   $('#status').textContent = 'Aranıyor...'; res = []; render();
-  try { res = mode === 'list' ? await sList(q) : mode === 'tv' ? await sTV(q, part => { if (my === sTok) { res = part; render(); $('#status').textContent = part.length + ' sonuç, kategori taranıyor…'; } }) : await sRadio(q, part => { if (my === sTok) { res = part; render(); $('#status').textContent = part.length + ' sonuç, ek sonuçlar aranıyor…'; } }); }
+  try { const found = mode === 'list' ? await sList(q) : mode === 'tv' ? await sTV(q, part => { if (my === sTok) { res = part; render(); $('#status').textContent = part.length + ' sonuç, kategori taranıyor…'; } }) : await sRadio(q, part => { if (my === sTok) { res = part; render(); $('#status').textContent = part.length + ' sonuç, ek sonuçlar aranıyor…'; } }); if (my !== sTok) return; res = found; }
   catch(e) { if (my !== sTok) return; logEv('arama-hata', mode + ' ' + errDetail(e)); res = []; render();
     if (e && e.empty) { $('#status').textContent = 'Henüz liste eklenmedi. ➕ düğmesinden M3U adresi girin.'; return; }
     if (e && e.none) { $('#status').textContent = 'Listede kanal bulunamadı. M3U biçimini (#EXTINF satırları) kontrol edin.'; return; }
@@ -2134,13 +2194,13 @@ $('#list').addEventListener('click', e => {
 $('#play').onclick = () => {
   if (!current) { if (FAVS.length) playItem(FAVS[0], FAVS, 0); else toast('Önce arama yapıp bir kanal seçin'); return; }
   if (!hls && !video.getAttribute('src')) return loadStream();
-  if (video.paused) { video.play().catch(() => {}); setPlaying(true); } else { video.pause(); setPlaying(false); $('#live').textContent = 'DURDU'; }
+  if (video.paused) { wantTvPlay = true; video.play().catch(e => { if (e.name !== 'AbortError') { wantTvPlay = false; loading(false); setPlaying(false); toast('Yayın başlatılamadı. Oynat düğmesine tekrar dokunun.'); } }); } else { wantTvPlay = false; clearTimeout(streamTimer); clearTimeout(stallTimer); video.pause(); loading(false); setPlaying(false); $('#live').textContent = 'DURDU'; }
 };
-$('#stop').onclick = () => { destroy(); setPlaying(false); $('#live').textContent = 'DURDU'; };
+$('#stop').onclick = () => { wantTvPlay = false; destroy(); setPlaying(false); $('#live').textContent = 'DURDU'; };
 $('#prev').onclick = () => step(-1); $('#next').onclick = () => step(1);
 $('#volume').oninput = e => HK.setVol(+e.target.value);
 $('#mute').onclick = () => HK.setMuted(!HK.muted);
-$('#mute').onclick = () => { video.muted = !video.muted; };
+
 
 /* ---- Tema, tam ekran ---- */
 $('#theme').onclick = () => HK.nextTema(true);
@@ -2412,8 +2472,14 @@ document.addEventListener('keydown', e => {
 
 /* ---- Güncelleme: adresten (GitHub vb.) kendini güncelleme ---- */
 const APP_VERSION = (document.querySelector('meta[name=app-version]') || {}).content || '?';
-const DEFAULT_UPD_URL = '';
-let UPD = (() => { let o = {}; try { o = JSON.parse(LS.get('halil_tv_upd') || '{}') || {}; } catch(e){} return {url:o.url || DEFAULT_UPD_URL, check:o.check === true, apply:!!o.apply, last:+o.last || 0}; })();
+const DEFAULT_UPD_URL = 'https://halilmerinos-sudo.github.io/g-ncelleme-dosyas-fm/';
+let UPD = (() => {
+  let o = {}; try { o = JSON.parse(LS.get('halil_tv_upd') || '{}') || {}; } catch(e){}
+  const migrated = LS.get('halil_tv_upd_fm_source') === DEFAULT_UPD_URL;
+  const cfg = {url:DEFAULT_UPD_URL, check:migrated ? o.check !== false : true, apply:migrated ? o.apply !== false : true, last:migrated ? (+o.last || 0) : 0};
+  if (LS.set('halil_tv_upd', JSON.stringify(cfg))) LS.set('halil_tv_upd_fm_source', DEFAULT_UPD_URL);
+  return cfg;
+})();
 const saveUpd = () => LS.set('halil_tv_upd', JSON.stringify(UPD));
 let pendUpd = null, updBusy = false, stripT = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2445,11 +2511,12 @@ async function fetchRemote(onProg){
       let txt = '', got = 0;
       if (r.body && r.body.getReader && window.TextDecoder) {
         const rd = r.body.getReader(), dec = new TextDecoder('utf-8');
-        for (;;) { const x = await rd.read(); if (x.done) break; got += x.value.length; txt += dec.decode(x.value, {stream:true}); if (onProg) onProg(got, Math.max(est, got + 1)); }
+        for (;;) { const x = await rd.read(); if (x.done) break; got += x.value.length; if (got > 4 * 1024 * 1024) { await rd.cancel(); const er = new Error('Güncelleme dosyası çok büyük (en fazla 4 MB).'); er.bad = true; throw er; } txt += dec.decode(x.value, {stream:true}); if (onProg) onProg(got, Math.max(est, got + 1)); }
         txt += dec.decode();
-      } else { txt = await r.text(); got = txt.length; if (onProg) onProg(got, got); }
+      } else { txt = await r.text(); got = txt.length; if (got > 4 * 1024 * 1024) { const er = new Error('Güncelleme dosyası çok büyük (en fazla 4 MB).'); er.bad = true; throw er; } if (onProg) onProg(got, got); }
       const v = (txt.match(/<meta name="app-version" content="([^"]+)"/) || [])[1];
-      if (!v || !/window\.__ready = true/.test(txt) || !/id="wsMuzik"/.test(txt) || !/<\/html>\s*$/i.test(txt)) { const e = new Error('Bu adres geçerli bir Canlı TV Pro dosyası değil'); e.bad = true; throw e; }
+      if (!v || !/^\d{4}\.\d{2}\.\d{2}\.\d{2}$/.test(v) || !/window\.__ready = true/.test(txt) || !/id="app"/.test(txt) || !/id="video"/.test(txt) || !/<\/html>\s*$/i.test(txt)) { const e = new Error('Bu adres geçerli bir Canlı TV Pro dosyası değil'); e.bad = true; throw e; }
+      if (!window.HKHasMusic(txt)) { const e = new Error('Güncelleme müzik bölümünü içermiyor. TV, radyo ve müzik korunması için yükleme durduruldu. GitHub’a tam sürümü yükleyin.'); e.bad = true; e.incompleteMusic = true; throw e; }
       LS.set('halil_tv_upd_size', String(got));
       return {ver:v, html:txt};
     } catch(e) { lastErr = e; if (e.bad || e.status) break; if (k === 0) await sleep(800); }
@@ -2458,14 +2525,15 @@ async function fetchRemote(onProg){
   throw lastErr;
 }
 async function checkUpdate(manual, noApply){
+  if (window.__musicStandalone) { if (manual) updMsg('Bağımsız müzik dosyası korunuyor. TV güncellemesini ana index.html dosyasında yapın.'); return null; }
   if (!UPD.url) { if (manual) updMsg('Önce güncelleme adresini girin.'); return null; }
   if (!online) { if (manual) updMsg('İnternet bağlantısı yok.'); return null; }
-  if (updBusy) { if (!manual) return null; for (let i = 0; i < 300 && updBusy; i++) await sleep(200); }
+  if (updBusy) { if (manual) updMsg('Bir kontrol zaten sürüyor. Tamamlanmasını bekleyin.'); return null; }
   updBusy = true; setProg(null, 'Yeni sürüm aranıyor…', true); if (manual) updMsg('Kontrol ediliyor…');
   try {
     const r = await fetchRemote((got, est) => { const p = Math.min(99, Math.round(got / est * 100)); setProg(p, '⬇ İndiriliyor… %' + p + ' (' + Math.round(got / 1024) + ' KB)', true); });
     UPD.last = Date.now(); saveUpd();
-    if (r.ver > APP_VERSION) {
+    if (HKVersionCompare(r.ver, APP_VERSION) > 0) {
       pendUpd = r; markUpd(true); $('#updGo').disabled = false; logEv('güncelleme', 'yeni sürüm ' + r.ver);
       updMsg('⬇ Yeni sürüm indirildi: ' + r.ver + ' (şu an: ' + APP_VERSION + ').');
       if (UPD.apply && !noApply) {
@@ -2475,20 +2543,23 @@ async function checkUpdate(manual, noApply){
       setProg(100, '✅ Yeni sürüm indirildi: ' + r.ver); return r;
     }
     pendUpd = null; markUpd(false); $('#updGo').disabled = true; $('#updbar').hidden = true;
-    if (manual) { updMsg('✅ Güncel. Sürüm: ' + APP_VERSION + (r.ver < APP_VERSION ? ' (adresteki dosya daha eski: ' + r.ver + ')' : '')); setProg(100, '✅ Güncel (sürüm ' + APP_VERSION + ')'); } else hideProg();
+    if (manual) { updMsg('✅ Güncel. Sürüm: ' + APP_VERSION + (HKVersionCompare(r.ver, APP_VERSION) < 0 ? ' (adresteki dosya daha eski: ' + r.ver + ')' : '')); setProg(100, '✅ Güncel (sürüm ' + APP_VERSION + ')'); } else hideProg();
     return null;
   } catch(e) {
     logEv('güncelleme-hata', e.message); hideProg();
+    if (e.incompleteMusic) toast(e.message, 6500);
     if (manual) updMsg('Kontrol edilemedi: ' + (e.bad ? e.message : errDetail(e)));
     return null;
   } finally { updBusy = false; }
 }
 function applyUpdate(force){
   if (!pendUpd) return;
+  if (!video.paused || HK.call('isMusicPlaying')) { updMsg('Önce oynatmayı durdurun, sonra yeni sürümü yükleyin.'); toast('Güncelleme için oynatmayı durdurun'); return; }
   if (!force && LS.get('halil_tv_bad') === pendUpd.ver) return;      // açılamayıp geri dönülen sürüm otomatik tekrar denenmez (elle denenebilir)
   setProg(100, 'Kaydediliyor…', true);
+  const oldHtml = LS.get('halil_tv_app_html'), oldVer = LS.get('halil_tv_app_ver');
   try { localStorage.setItem('halil_tv_app_html', pendUpd.html); localStorage.setItem('halil_tv_app_ver', pendUpd.ver); localStorage.removeItem('halil_tv_booting'); }
-  catch(e) { hideProg(); updMsg('Kayıt alanı dolu: ekran koruyucu resimlerinden birkaçını silip tekrar deneyin.'); return; }
+  catch(e) { try { if (oldHtml === null) localStorage.removeItem('halil_tv_app_html'); else localStorage.setItem('halil_tv_app_html', oldHtml); if (oldVer === null) localStorage.removeItem('halil_tv_app_ver'); else localStorage.setItem('halil_tv_app_ver', oldVer); } catch(_) {} hideProg(); updMsg('Güncelleme kaydedilemedi. Depolama iznini ve boş alanı kontrol edin. Mevcut sürüm korunuyor.'); return; }
   logEv('güncelleme', 'uygulanıyor ' + pendUpd.ver); setProg(100, '⟳ Yeni sürüm yükleniyor…', true); updMsg('Yükleniyor…');
   setTimeout(() => location.reload(), 600);
 }
@@ -2637,7 +2708,7 @@ HK.onVol(() => {
   $('#volume').value = HK.muted ? 0 : HK.vol; $('#voltxt').textContent = (HK.muted ? 0 : HK.vol) + '%';
   $('#mute').classList.toggle('on', HK.muted); $('#mute').textContent = HK.muted ? '🔊' : '🔇';
 });
-HK.fn.stopTv = () => { if (hls || video.getAttribute('src')) { destroy(); setPlaying(false); $('#live').textContent = 'DURDU'; } };
+HK.fn.stopTv = () => { wantTvPlay = false; if (hls || video.getAttribute('src')) { destroy(); setPlaying(false); $('#live').textContent = 'DURDU'; } };
 HK.fn.openRadio = () => { HK.showWs('tv'); setMode('radio'); runSearch(); };
 HK.fn.openUpd = () => $('#updBtn').click();
 HK.fn.openDiag = () => diagOpen();
@@ -2647,27 +2718,28 @@ HK.fn.kbClose = () => { if (kbOn) kbClose(); };
 HK.fn.kbFor = el => { if (kbOn) kbClose(); else { kbT = el; kbOpen(); } };
 
 render();
-window.__ready = true;
-try { localStorage.removeItem('halil_tv_booting'); const rl = JSON.parse(sessionStorage.getItem('halil_tv_runs') || '[]'); rl.push(APP_VERSION); sessionStorage.setItem('halil_tv_runs', JSON.stringify(rl.slice(-8))); } catch(e){}
+// Tüm bölümler açılınca en sondaki başlangıç tamamlandı işareti verilir.
+try { const rl = JSON.parse(sessionStorage.getItem('halil_tv_runs') || '[]'); rl.push(APP_VERSION); sessionStorage.setItem('halil_tv_runs', JSON.stringify(rl.slice(-8))); } catch(e){}
 try { const rv = localStorage.getItem('halil_tv_reverted'); if (rv) { localStorage.removeItem('halil_tv_reverted'); LS.set('halil_tv_bad', rv); setTimeout(() => toast('⚠ Güncelleme (' + rv + ') açılamadı, önceki sürüme dönüldü.', 7000), 1200); logEv('güncelleme-geri', rv); } } catch(e){}
 if (LS.get('halil_tv_bad') === APP_VERSION) LS.set('halil_tv_bad', '');
-updAuto();
+if (!window.__musicStandalone) updAuto();
 
 })();
 </script>
 <script>
 (function(){
+if (window.__HKBootReplacing) return;
 'use strict';
 const $ = id => document.getElementById(id);
 const sesOynatici = $('sesOynatici');
 const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lsOku = (k, v) => { try { const x = localStorage.getItem(k); return x === null ? v : x; } catch (_) { return v; } };
-const lsYaz = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (_) {} };
+const lsYaz = (k, v) => { try { localStorage.setItem(k, String(v)); return true; } catch (_) { return false; } };
 
 let sonuclar = [];
 let parcalar = [];
 let favoriler = [];
-try { favoriler = JSON.parse(lsOku('tesla_fav_v1', '[]')); if (!Array.isArray(favoriler)) favoriler = []; } catch (_) { favoriler = []; }
+try { favoriler = JSON.parse(lsOku('tesla_fav_v1', '[]')); if (!Array.isArray(favoriler)) favoriler = []; favoriler = favoriler.filter(f => f && typeof f.ad === 'string' && typeof f.url === 'string' && /^https?:\/\//i.test(f.url)); } catch (_) { favoriler = []; }
 let aktifSekme = 'arama';
 let surusModuAktif = false;
 
@@ -2675,16 +2747,17 @@ let secili = -1;
 let kayitNo = -1;
 let istekNo = 0;
 let yuklemeNo = 0;
-let canliAramaZamanlayici = null;
+let canliAramaZamanlayici = null, aramaIptal = null, kayitIptal = null, musicPlayNo = 0, musicErrorTimer = 0, musicLoadTimer = 0, musicFailCount = 0;
+const musicTimersClear = () => { clearTimeout(musicErrorTimer); clearTimeout(musicLoadTimer); musicErrorTimer = 0; musicLoadTimer = 0; };
 
 let ayarlar = {
   olcek: lsOku('tesla_olcek', 'normal'),
   yalnizTurkce: HK.trOnly,
   canliArama: lsOku('tesla_live_search', '1') !== '0',
   sonrakiKayit: lsOku('tesla_next_rec', '1') !== '0',
-  eqBas: Number(lsOku('tesla_eq_bas', 0)) || 0,
-  eqOrta: Number(lsOku('tesla_eq_orta', 0)) || 0,
-  eqTiz: Number(lsOku('tesla_eq_tiz', 0)) || 0,
+  eqBas: Math.max(-12, Math.min(12, Number(lsOku('tesla_eq_bas', 0)) || 0)),
+  eqOrta: Math.max(-12, Math.min(12, Number(lsOku('tesla_eq_orta', 0)) || 0)),
+  eqTiz: Math.max(-12, Math.min(12, Number(lsOku('tesla_eq_tiz', 0)) || 0)),
   eqHazir: lsOku('tesla_eq_preset', 'duz')
 };
 
@@ -2743,7 +2816,7 @@ function kapakGoster(url, mod = 'kapak') {
 }
 
 /* ===== Web Audio API Ekolayzır + Renkli İnce Çubuklar ===== */
-const CUBUK_SAYISI = 24;
+const CUBUK_SAYISI = 48;
 let audioCtx = null, basFiltre = null, ortaFiltre = null, tizFiltre = null, analizci = null, eqBaglandi = false;
 let cubukElemanlari = [];
 let cubukRafId = null;
@@ -2763,22 +2836,10 @@ function inceCubuklariHazirla() {
 }
 
 function cubukRenkleriniGuncelle() {
-  if (!cubukElemanlari.length) return;
-  const stiller = getComputedStyle(document.documentElement);
-  const vurgu = stiller.getPropertyValue('--vurgu').trim() || '#3e6ae1';
-  const yesil = stiller.getPropertyValue('--yesil').trim() || '#2ec27e';
-  const altin = stiller.getPropertyValue('--altin').trim() || '#ffb400';
-  const tehlike = stiller.getPropertyValue('--tehlike').trim() || '#e31937';
-
   cubukElemanlari.forEach((cubuk, idx) => {
-    const oran = idx / Math.max(1, CUBUK_SAYISI - 1);
-    if (oran < 0.34) {
-      cubuk.style.backgroundColor = ayarlar.eqBas >= 4 ? tehlike : vurgu;
-    } else if (oran < 0.68) {
-      cubuk.style.backgroundColor = ayarlar.eqOrta >= 4 ? altin : yesil;
-    } else {
-      cubuk.style.backgroundColor = ayarlar.eqTiz >= 4 ? tehlike : altin;
-    }
+    const hue = 205 - (idx / Math.max(1, CUBUK_SAYISI - 1)) * 205;
+    cubuk.style.backgroundColor = 'hsl(' + hue.toFixed(1) + ', 90%, 58%)';
+    cubuk.style.backgroundImage = 'linear-gradient(to top, hsl(' + hue.toFixed(1) + ',90%,42%), hsl(' + hue.toFixed(1) + ',95%,70%))';
   });
 }
 
@@ -2787,11 +2848,13 @@ function cubukAnimasyonunuBaslat() {
   if (cubukRafId) return;
 
   const veriDizisi = new Uint8Array(64);
-  let adim = 0;
+  let adim = 0, lastFrame = 0;
 
-  const ciz = () => {
-    cubukRafId = requestAnimationFrame(ciz);
+  const ciz = (stamp) => {
+    cubukRafId = 0;
     if (!$('eqKutu').classList.contains('acik') || $('wsMuzik').hidden || document.hidden) return;
+    cubukRafId = requestAnimationFrame(ciz);
+    if (stamp - lastFrame < 50) return; lastFrame = stamp;
 
     adim += 0.14;
     const caliyor = !sesOynatici.paused && !sesOynatici.ended;
@@ -2894,10 +2957,10 @@ function eqDegerleriUygula() {
 
   cubukRenkleriniGuncelle();
 
-  localStorage.setItem('tesla_eq_bas', String(ayarlar.eqBas));
-  localStorage.setItem('tesla_eq_orta', String(ayarlar.eqOrta));
-  localStorage.setItem('tesla_eq_tiz', String(ayarlar.eqTiz));
-  localStorage.setItem('tesla_eq_preset', ayarlar.eqHazir);
+  lsYaz('tesla_eq_bas', ayarlar.eqBas);
+  lsYaz('tesla_eq_orta', ayarlar.eqOrta);
+  lsYaz('tesla_eq_tiz', ayarlar.eqTiz);
+  lsYaz('tesla_eq_preset', ayarlar.eqHazir);
 }
 
 const EQ_HAZIR_AYARLAR = {
@@ -3100,8 +3163,8 @@ function eslesmePuani(doc, t, kelimeler) {
   return puan;
 }
 
-async function veriGetir(url) {
-  const c = new AbortController();
+async function veriGetir(url, controller) {
+  const c = controller || new AbortController();
   const z = setTimeout(() => c.abort(), 20000);
   try {
     const r = await fetch(url, { signal: c.signal });
@@ -3141,6 +3204,7 @@ async function araBul(ozelSorgu, sessizMod = false) {
   }
 
   const kelimeler = t.split(/\s+/).filter(Boolean);
+  clearTimeout(canliAramaZamanlayici); if (aramaIptal) aramaIptal.abort(); aramaIptal = new AbortController();
   const n = ++istekNo;
   if (!sessizMod) $('sonucListe').replaceChildren();
   $('aramaBilgi').textContent = `"${t}" için arşiv kayıtları aranıyor...`;
@@ -3149,7 +3213,7 @@ async function araBul(ozelSorgu, sessizMod = false) {
   try {
     const params = new URLSearchParams({ q: sorguOlustur(t), output: 'json', rows: '160', page: '1' });
     ['identifier', 'title', 'creator', 'subject'].forEach(f => params.append('fl[]', f));
-    const veri = await veriGetir('https://archive.org/advancedsearch.php?' + params);
+    const veri = await veriGetir('https://archive.org/advancedsearch.php?' + params, aramaIptal);
     if (n !== istekNo) return;
 
     let docs = (veri.response?.docs || []).filter(x =>
@@ -3176,7 +3240,7 @@ async function araBul(ozelSorgu, sessizMod = false) {
       : `"${t}" ile eşleşen kayıt bulunamadı. Farklı bir sanatçı veya şarkı adı deneyin.`;
   } catch (e) {
     if (n !== istekNo) return;
-    $('aramaBilgi').textContent = 'Bağlantı hatası oluştu.';
+    $('aramaBilgi').textContent = e.name === 'AbortError' ? 'Arama zaman aşımına uğradı. Tekrar deneyin.' : 'Arşive ulaşılamadı. İnternet bağlantısını kontrol edip tekrar deneyin.';
   } finally {
     if (n === istekNo) $('bulDugme').disabled = false;
   }
@@ -3236,7 +3300,7 @@ function favoriAcKapat() {
     });
     bildir('Şarkı favorilere eklendi ★');
   }
-  lsYaz('tesla_fav_v1', JSON.stringify(favoriler));
+  if (!lsYaz('tesla_fav_v1', JSON.stringify(favoriler))) bildir('Favori kaydedilemedi. Depolama iznini ve boş alanı kontrol edin.');
   favoriButonGuncelle();
   if (aktifSekme === 'favori') favoriListeCiz();
 }
@@ -3261,6 +3325,7 @@ function favoriListeCiz() {
         <div class="kayitAlt">${esc(metinTemizle(f.sanatci)) || 'Favori'} ${f.sure ? '· ' + esc(f.sure) : ''}</div>
       </div>`;
     btn.addEventListener('click', () => {
+      ++yuklemeNo; if (kayitIptal) kayitIptal.abort(); kayitNo = -1;
       parcalar = favoriler.map(item => ({ ad: metinTemizle(item.ad), url: item.url, sure: item.sure }));
       $('parcaSayac').textContent = parcalar.length + ' Parça';
       parcaCiz();
@@ -3284,6 +3349,7 @@ function oneriEtiketleriniGuncelle() {
 }
 
 function sekmeDegis(sekme) {
+  if (sekme !== 'arama') { clearTimeout(canliAramaZamanlayici); ++istekNo; if (aramaIptal) aramaIptal.abort(); $('bulDugme').disabled = false; }
   aktifSekme = sekme;
   $('sekmeArama').classList.toggle('aktif', sekme === 'arama');
   $('sekmeFavori').classList.toggle('aktif', sekme === 'favori');
@@ -3323,13 +3389,14 @@ function dosyaCoz(d, id) {
 async function kayitAc(i) {
   const v = sonuclar[i];
   if (!v) return;
+  if (kayitIptal) kayitIptal.abort(); kayitIptal = new AbortController(); musicTimersClear();
   const n = ++yuklemeNo;
   kayitNo = i;
   if (aktifSekme === 'arama') sonucCiz();
   $('parcaAlan').innerHTML = '<div class="durumMetin" style="padding:12px;">Şarkılar yükleniyor...</div>';
 
   try {
-    const d = await veriGetir('https://archive.org/metadata/' + encodeURIComponent(v.identifier));
+    const d = await veriGetir('https://archive.org/metadata/' + encodeURIComponent(v.identifier), kayitIptal);
     if (n !== yuklemeNo) return;
     if (d.is_dark || d.metadata?.['access-restricted-item'] === 'true') throw new Error('Kısıtlı');
 
@@ -3375,14 +3442,16 @@ function parcaCiz() {
 }
 
 /* ===== Oynatma & Direksiyon Tuşları (TV ile ortak medya düğmeleri) ===== */
-async function cal(i) {
+async function cal(i, automatic = false) {
   const p = parcalar[i];
   if (!p) return;
+  musicTimersClear(); if (!automatic) musicFailCount = 0; const my = ++musicPlayNo;
   HK.call('stopTv');
   HK.active = 'music';
   secili = i;
   eqBaslatVeBagla();
-  sesOynatici.src = p.url;
+  sesOynatici.pause(); sesOynatici.src = p.url; sesOynatici.load();
+  musicLoadTimer = setTimeout(() => { if (my === musicPlayNo && HK.active === 'music' && sesOynatici.readyState < 2) musicFailed(); }, 25000);
   sesUygula();
   $('simdiCalan').textContent = p.ad;
   parcaCiz();
@@ -3402,7 +3471,8 @@ async function cal(i) {
   try {
     await sesOynatici.play();
   } catch (e) {
-    if (e.name !== 'AbortError') bildir('Oynat tuşuna dokunun');
+    if (my !== musicPlayNo || e.name === 'AbortError') return;
+    if (e.name === 'NotAllowedError') { musicTimersClear(); bildir('Oynat tuşuna dokunun'); } else musicFailed();
   }
 }
 
@@ -3418,7 +3488,7 @@ function oynatDurdur() {
     HK.active = 'music';
     sesOynatici.play().catch(() => bildir('Ses başlatılamadı'));
   } else {
-    sesOynatici.pause();
+    musicTimersClear(); sesOynatici.pause();
   }
 }
 
@@ -3459,6 +3529,7 @@ $('aramaGiris').addEventListener('keydown', e => {
 $('aramaGiris').addEventListener('input', () => {
   clearTimeout(canliAramaZamanlayici);
   const deger = $('aramaGiris').value.trim();
+  ++istekNo; if (aramaIptal) aramaIptal.abort(); $('bulDugme').disabled = false;
   if (!ayarlar.canliArama) return;
   if (deger.length < 3) return;
   canliAramaZamanlayici = setTimeout(() => {
@@ -3468,7 +3539,7 @@ $('aramaGiris').addEventListener('input', () => {
 
 $('temizleDugme').addEventListener('click', () => {
   clearTimeout(canliAramaZamanlayici);
-  ++istekNo;
+  ++istekNo; if (aramaIptal) aramaIptal.abort(); $('bulDugme').disabled = false;
   $('aramaGiris').value = '';
   sonuclar = [];
   kayitNo = -1;
@@ -3545,14 +3616,18 @@ $('sureKaydirac').addEventListener('change', () => {
   surukleniyor = false;
 });
 sesOynatici.addEventListener('play', () => { $('oynatDugme').textContent = '⏸'; cubukAnimasyonunuBaslat(); });
-sesOynatici.addEventListener('pause', () => { $('oynatDugme').textContent = '▶'; });
+sesOynatici.addEventListener('pause', () => { musicTimersClear(); $('oynatDugme').textContent = '▶'; });
 sesOynatici.addEventListener('ended', () => { if (!tekrar) parcaDegistir(1); });
-sesOynatici.addEventListener('error', () => {
-  if (sesOynatici.getAttribute('src')) {
-    bildir('Parça açılamadı, sonrakine geçiliyor...');
-    setTimeout(() => parcaDegistir(1), 1200);
-  }
-});
+function musicFailed() {
+  if (!sesOynatici.getAttribute('src') || HK.active !== 'music' || musicErrorTimer) return;
+  clearTimeout(musicLoadTimer); musicFailCount++;
+  const my = musicPlayNo;
+  if (musicFailCount >= Math.min(5, Math.max(1, parcalar.length))) { musicTimersClear(); musicErrorTimer = 0; sesOynatici.pause(); bildir('Parçalar açılamadı. Bağlantıyı kontrol edip elle tekrar deneyin.'); return; }
+  bildir('Parça açılamadı, sonraki parça deneniyor...');
+  musicErrorTimer = setTimeout(() => { musicErrorTimer = 0; if (my === musicPlayNo && HK.active === 'music') cal((secili + 1) % parcalar.length, true); }, 1200);
+}
+sesOynatici.addEventListener('error', musicFailed);
+sesOynatici.addEventListener('playing', () => { musicTimersClear(); musicErrorTimer = 0; musicFailCount = 0; });
 
 /* Ayarlar penceresi */
 function ayarKapat() { $('ayarModal').classList.remove('acik'); }
@@ -3595,7 +3670,7 @@ saatGuncelle();
 setInterval(saatGuncelle, 1000);
 
 /* ===== TV & Radyo bölümüyle ortak bağlantılar ===== */
-HK.fn.stopMusic = () => { try { sesOynatici.pause(); } catch (_) {} };
+HK.fn.stopMusic = () => { ++musicPlayNo; ++yuklemeNo; if (kayitIptal) kayitIptal.abort(); musicTimersClear(); try { sesOynatici.pause(); } catch (_) {} };
 HK.fn.isMusicPlaying = () => !!sesOynatici.getAttribute('src') && !sesOynatici.paused && !sesOynatici.ended;
 HK.fn.musicToggle = () => oynatDurdur();
 HK.fn.musicPlay = () => { if (sesOynatici.paused) oynatDurdur(); };
@@ -3615,6 +3690,8 @@ HK.onVol(sesUygula);
 oneriEtiketleriniGuncelle();
 favoriButonGuncelle();
 inceCubuklariHazirla();
+new MutationObserver(() => cubukAnimasyonunuBaslat()).observe($('wsMuzik'), {attributes:true, attributeFilter:['hidden']});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cubukAnimasyonunuBaslat(); });
 cubukAnimasyonunuBaslat();
 eqDegerleriUygula();
 ayarlariUygula();
@@ -3622,7 +3699,7 @@ ayarlariUygula();
 })();
 </script>
 <script>
-(function(){ var w = null; try { w = localStorage.getItem('halil_ws'); } catch (e) {} HK.showWs(w === 'tv' ? 'tv' : 'muzik'); })();
+(function(){ if (window.__HKBootReplacing) return; var w = null; try { w = localStorage.getItem('halil_ws'); } catch (e) {} HK.showWs(window.__musicStandalone ? 'muzik' : (w === 'tv' ? 'tv' : 'muzik')); window.__ready = true; try { localStorage.removeItem('halil_tv_booting'); } catch(e){} })();
 </script>
 </body>
 </html>
